@@ -223,6 +223,7 @@
       if(version===generation){
         modelStatus='error';
         retryAt=Date.now()+60000;
+        publishStats();
       }
     }finally{
       embedding=false;
@@ -251,8 +252,40 @@
     }
     queueSemantic();
   }) : null;
-  let stats={total:0,folded:0,split:0};
   const attr='data-feedsieve-folded';
+  // Count mounted cards, not notices or secondary nodes such as HN metadata.
+  // A post opened temporarily has a notice but is no longer folded.
+  function snapshotStats(){
+    const stats={key,total:0,folded:0,split:0,repeats:0,changes:0,paths:0,semantic:0,modelStatus,cached:vectors.size};
+    for(const [el,row] of rows){
+      if(!el.isConnected)continue;
+      stats.total++;
+      if(el.getAttribute(attr)==='1')stats.folded++;
+      const result=row.last;
+      if(result?.split)stats.split++;
+      if(result?.kind==='repeat')stats.repeats++;
+      if(result?.semantic)stats.semantic++;
+      if(result?.kind==='change')stats.changes++;
+      if(result?.trail)stats.paths++;
+    }
+    return stats;
+  }
+  const subscribers=new Map();
+  function publishStats(){
+    if(!subscribers.size)return;
+    const data=snapshotStats(), signature=JSON.stringify(data);
+    for(const [port,previous] of subscribers){
+      if(signature===previous)continue;
+      try{port.postMessage(data);subscribers.set(port,signature);}
+      catch{subscribers.delete(port);}
+    }
+  }
+  chrome.runtime.onConnect.addListener(port=>{
+    if(port.name!=='feedStats' || port.sender?.id!==chrome.runtime.id)return;
+    subscribers.set(port,null);
+    port.onDisconnect.addListener(()=>subscribers.delete(port));
+    if(settings)publishStats();
+  });
   function hide(el,flag) {
     if (!el) return;
     if (flag) el.setAttribute(attr,'1');
@@ -366,12 +399,6 @@
     v.toggle.hidden=!reason;
     v.toggle.textContent=t(folded?'展开':'重新折叠');
     v.toggle.setAttribute('aria-expanded',String(!folded));
-    if (folded) stats.folded++;
-    if (split) stats.split++;
-    if(result.kind==='repeat') stats.repeats++;
-    if(result.semantic) stats.semantic++;
-    if(result.kind==='change') stats.changes++;
-    if(trail) stats.paths++;
   }
   function detach(row,remember) {
     if(typeof row.item.token==='symbol')hiddenPosts.delete(row.item.token);
@@ -404,7 +431,6 @@
       detach(row,enabled && !changed);
       rows.delete(el);
     }
-    stats={total:nodes.length,folded:0,split:0,repeats:0,changes:0,paths:0,semantic:0};
     for (const el of nodes) {
       let row=rows.get(el);
       if (!row || changed || dirty.has(el) || key==='hn' || key==='substack') {
@@ -431,6 +457,7 @@
       render(row,batch ? batch[i] : judge(row.item,seen));
     });
     dirty.clear();
+    publishStats();
     queueSemantic();
   }
   function schedule() {
@@ -515,7 +542,7 @@
       if(Object.keys(changes).some(k=>!['language','savedSources','interests','profilesEnabled','halfLife','xHidden','xRules'].includes(k)))chrome.storage.local.get(defaults).then(configure);
     });
     chrome.runtime.onMessage.addListener((msg,sender,respond)=>{
-      if (msg.type==='stats') respond({...stats,key,modelStatus,cached:vectors.size});
+      if (msg.type==='stats') respond(snapshotStats());
       if(msg.type==='hideXPost' && key==='x' && sender.id===chrome.runtime.id){
         hideTarget(msg);
         respond(true);

@@ -6,13 +6,28 @@
 
 FeedSieve is a Chrome extension that groups repeated posts, flags meaningful changes, and helps you decide whom to follow on X and Substack. It runs locally, including the multilingual model.
 
-**[Download FeedSieve v1.7.0 for Chrome](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.7.0/FeedSieve-1.7.0-chrome.zip)** · [Release notes](https://github.com/NeiLianSheng/FeedSieve/releases/tag/v1.7.0) · [SHA-256 checksums](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.7.0/FeedSieve-1.7.0-SHA256SUMS.txt)
+**[Download FeedSieve v1.7.1 for Chrome](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.7.1/FeedSieve-1.7.1-chrome.zip)** · [Release notes](https://github.com/NeiLianSheng/FeedSieve/releases/tag/v1.7.1) · [SHA-256 checksums](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.7.1/FeedSieve-1.7.1-SHA256SUMS.txt)
 
 **What changed since I last read this?** Imagine a laptop launch appears in your feed in two languages. Both posts claim 30% longer battery life. A third reports 40%. FeedSieve can fold the translation and leave the changed number visible for review.
 
 <p align="center"><img src="docs/images/semantic-feed.png" width="550" alt="Simulated X feed. Repeated translations are folded and a changed battery-life figure remains visible."></p>
 
-## New in v1.7.0 · Right-click filters on X
+## Fixed in v1.7.1 · Live popup counts
+
+The popup could show zero even when the feed had folded posts. It now updates as posts load, disappear, expand or collapse. You can keep typing a muted word while the numbers change.
+
+**2 collapsed out of 16** means two of the 16 posts currently loaded on the page are folded. A manually hidden post and a keyword match each count once. Expanding either one drops the count to one. As you scroll, sites such as X may remove older posts, so both numbers can go down.
+
+<details>
+<summary>See the popup on a simulated 16-post feed</summary>
+
+![FeedSieve popup showing two collapsed posts out of sixteen](docs/images/counts-en.png)
+
+</details>
+
+The popup subscribes to changes only while open. This patch adds no permissions or storage fields compared with v1.7.0.
+
+## Right-click filters on X
 
 Right-click a post on X / Twitter and open **FeedSieve**. For example, if several accounts keep promoting the same shop, right-click the shop link and choose **Block this domain**. Other posts from those accounts stay visible unless another rule matches. These actions only filter your local X feed. They leave your account and follows unchanged.
 
@@ -45,7 +60,7 @@ Your choice stays in this browser. Feed labels and explanations update in open t
 
 ## Try it in a minute
 
-1. Extract `FeedSieve-1.7.0-chrome.zip` to a permanent folder, or use the source directory.
+1. Extract `FeedSieve-1.7.1-chrome.zip` to a permanent folder, or use the source directory.
 2. Open `chrome://extensions/` in desktop Chrome and enable **Developer mode**.
 3. Click **Load unpacked** and select [`extension/`](extension/), the folder containing `manifest.json`. Keep it in place.
 4. Refresh open tabs. In the extension popup, go to **All rules** → **What’s new** → **Cross-language** to [compare two sample posts](docs/images/compare-en.png).

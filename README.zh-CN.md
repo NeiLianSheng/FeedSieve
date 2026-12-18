@@ -6,13 +6,28 @@
 
 净读是一款运行在本机的 Chrome 扩展。它能折叠重复消息、标出值得留意的变化，并根据你看过的内容，推荐值得长期关注的 X 作者和 Substack 刊物。
 
-**[下载 FeedSieve v1.7.0 Chrome 安装包](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.7.0/FeedSieve-1.7.0-chrome.zip)** · [更新说明](https://github.com/NeiLianSheng/FeedSieve/releases/tag/v1.7.0) · [SHA-256 校验文件](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.7.0/FeedSieve-1.7.0-SHA256SUMS.txt)
+**[下载 FeedSieve v1.7.1 Chrome 安装包](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.7.1/FeedSieve-1.7.1-chrome.zip)** · [更新说明](https://github.com/NeiLianSheng/FeedSieve/releases/tag/v1.7.1) · [SHA-256 校验文件](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.7.1/FeedSieve-1.7.1-SHA256SUMS.txt)
 
 **这条消息比上一条多说了什么？** 比如，你先看到一条新电脑续航提高 30% 的中文消息，又刷到它的英文转述。第三条把数字改成了 40%。净读可以折叠第二条，保留第三条并标出数字变化，方便你核对原文。
 
 <p align="center"><img src="docs/images/semantic-feed.png" width="550" alt="模拟 X 信息流中，重复译文已折叠，续航数字有变化的帖子仍然保留。"></p>
 
-## v1.7.0 新功能 · X 右键屏蔽
+## v1.7.1 修复 · 弹窗实时计数
+
+修复了页面已有折叠帖、弹窗却仍显示 0 条的问题。帖子加载、移出页面、展开或重新折叠时，弹窗会同步更新，正在输入的屏蔽词也会保留。
+
+**「2 条已折叠 / 本页 16 条」** 表示当前加载的 16 条帖子中，有 2 条处于折叠状态。比如手动屏蔽 1 条、关键词命中另 1 条，合计就是 2 条。临时展开其中一条，计数会降到 1。滚动时，X 等网站可能移除之前加载的帖子，因此两个数字都可能变小。
+
+<details>
+<summary>查看 16 条模拟帖子对应的弹窗</summary>
+
+![净读弹窗显示本页 16 条帖子，其中 2 条已折叠](docs/images/counts-zh.png)
+
+</details>
+
+弹窗只在打开时接收计数更新。与 v1.7.0 相比，本次修复没有增加权限或存储字段。
+
+## X 右键屏蔽
 
 在 X / Twitter 时间线上右击帖子，打开 **净读 · FeedSieve** 子菜单。比如，多个账号反复推广同一家网店时，右击店铺链接并选择 **屏蔽该域名**。这些账号发布的其他帖子只要没有命中别的规则，仍会正常显示。操作只影响本机的 X 信息流，不会拉黑账号或改变关注关系。
 
@@ -45,7 +60,7 @@
 
 ## 一分钟上手
 
-1. 将 `FeedSieve-1.7.0-chrome.zip` 完整解压到准备长期保留的文件夹，也可以直接使用源码目录。
+1. 将 `FeedSieve-1.7.1-chrome.zip` 完整解压到准备长期保留的文件夹，也可以直接使用源码目录。
 2. 用桌面版 Chrome 打开 `chrome://extensions/`，开启「开发者模式」。
 3. 点击「加载已解压的扩展程序」，选中直接包含 `manifest.json` 的 [`extension/`](extension/) 文件夹。请保留该目录。
 4. 刷新已经打开的页面。点击插件图标，进入「全部规则 → 内容增量 → 跨语言」，试试中英文转述示例。
