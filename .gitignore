@@ -1,0 +1,21 @@
+# Dependencies, test profiles and releases
+node_modules/
+test-results/
+playwright-report/
+coverage/
+dist/
+*.zip
+*.log
+*.onnx
+__pycache__/
+.venv/
+.env
+.env.*
+*.pem
+*.key
+*.crx
+FeedSieve-view*.json
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

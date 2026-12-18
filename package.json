@@ -1,0 +1,13 @@
+{
+  "name": "feedsieve",
+  "version": "1.4.0",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "node scripts/check.mjs && node tests/unit.cjs && node tests/x-unit.cjs && node tests/history-unit.cjs",
+    "test:browser": "node tests/test.cjs && node tests/x-test.cjs && node tests/semantic-test.cjs && node tests/discover-test.cjs && node tests/history-browser.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

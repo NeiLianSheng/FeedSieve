@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>净读 · 设置</title>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="options.css"></head>
+<body>
+<div class="layout">
+<aside>
+<div class="brand"><img src="icons/mark.svg" alt="">净读 <span>FeedSieve</span></div>
+<nav>
+<a class="flex" href="#filters" data-icon="tune">过滤规则</a>
+<a class="flex" href="#increment" data-icon="spark">内容增量</a>
+<a class="flex" href="discover.html" data-icon="heart">值得订阅</a>
+<a class="flex" href="#trust" data-icon="people">信任视角</a>
+<a class="flex" href="#sites" data-icon="globe">适用网站</a>
+</nav>
+<div class="privacy"><div class="flex" data-icon="shield">仅在本机处理</div><small>无需登录，不上传帖子。<br>设置自动保存到此浏览器。</small></div>
+</aside>
+<main>
+<section id="filters">
+<h1>过滤规则</h1><p class="sub">折叠不想看的内容。你可以随时在原位展开。</p>
+<div class="panel" id="rules"></div>
+<h2 id="words">关键词</h2>
+<div class="panel padded">
+<h3>屏蔽词</h3><small>帖子包含任意一个词就会折叠。英文不区分大小写。</small>
+<form class="flex" id="mutedForm"><input aria-label="屏蔽词" placeholder="例如，限时抢购" maxlength="64" required><button class="action">添加</button></form>
+<div id="muted" class="chips"></div>
+<hr>
+<h3>保留词</h3><small>优先保留包含这些词的帖子，即使同时命中其他规则。</small>
+<form class="flex" id="keptForm"><input aria-label="保留词" placeholder="例如，开源项目" maxlength="64" required><button class="action">添加</button></form>
+<div id="kept" class="chips"></div>
+</div>
+</section>
+<section id="increment" hidden>
+<h1>内容增量</h1>
+<p class="sub">用于 X / Twitter 和 Substack 的列表。按页面显示的文字比较，不读取付费墙后的内容。</p>
+<div class="panel padded">
+<h3>遇到相似转述时</h3>
+<div id="modes" class="flex" aria-label="增量识别模式">
+<button data-mode="fold">折叠转述</button><button data-mode="mark">仅标注</button><button data-mode="off">关闭识别</button>
+</div>
+<small id="modeHelp"></small>
+<hr>
+<div class="flex"><h3 class="grow">本地语义识别</h3><span class="modelName">MiniLM · INT8</span></div>
+<div id="semModes" class="flex" aria-label="语义识别模式">
+<button data-speed="balanced">均衡</button><button data-speed="eco">节能</button><button data-speed="off">仅文字规则</button>
+</div>
+<small id="semHelp"></small>
+<hr>
+<div class="flex"><h3 class="grow">多级信任链 · X 与 Substack</h3><div class="flex" id="chainSwitch"></div></div>
+<small>内容相同时，优先展示信任路径较短的作者。最多沿用三层推荐，每一层都要匹配当前话题。信任链不会放过广告或取消个人屏蔽。</small>
+</div>
+<div class="flex heading"><h2 class="grow">我的推荐关系</h2><button id="goTrust">管理外部视角</button></div>
+<div class="panel padded">
+<div id="chainExample"><strong>示例</strong>　我 → @alice → @bob → @chen</div>
+<small>第一条从自己开始，推荐人留空。各平台独立计算。X 填账号，Substack 刊物填完整域名，Notes 填 @账号。「信任视角」中优先保留的作者也可作为起点。</small>
+<form id="edge">
+<label>平台<select id="edgeSite"><option value="x">X / Twitter</option><option value="substack">Substack</option></select></label>
+<div class="edgePair"><label>推荐人<input id="from" autocomplete="off" placeholder="我（留空）" maxlength="120"></label><span>→</span><label>推荐对象<input required id="to" placeholder="@用户名" autocomplete="off" maxlength="120"></label></div>
+<div class="pair"><label>话题词<input id="scope" maxlength="160" placeholder="可选，逗号分隔"></label><label>推荐理由<input id="why" maxlength="100" required placeholder="例如，常分享原始数据"></label></div>
+<button class="action">添加关系</button>
+</form>
+<div id="edges"></div>
+</div>
+<p class="sub footnote">只使用你录入或明确关联的推荐。比对范围为当前列表和本页最近 30 分钟内已移出列表的最多 200 条可见样本。换页、刷新或修改设置会清空历史样本。</p>
+</section>
+<section id="trust" hidden>
+<h1>信任视角</h1><p class="sub">按网站和话题判断作者。没有评价的作者仍会正常参与过滤。</p>
+<div class="panel padded">
+<h3>添加个人判断</h3>
+<form id="opinion">
+<label id="quick" hidden>从当前页选择作者<select id="authors"><option value="">选择后自动填入网站和作者</option></select></label>
+<div class="pair"><label>网站<select id="network"></select></label><label>作者<input id="author" maxlength="80" placeholder="例如 @alice" required></label></div>
+<small>X 和 Reddit 填账号，Substack 刊物填完整域名，Notes 填 @用户名，其他站点填页面显示的作者名。</small>
+<label>话题词<input id="topics" maxlength="160" placeholder="如 PostgreSQL，数据库。留空适用于所有话题"></label>
+<div class="pair"><label>我的判断<select id="vote"><option value="keep">优先保留</option><option value="mute">折叠内容</option></select></label><label>理由<input id="reason" maxlength="100" placeholder="如，有一手测试数据" required></label></div>
+<button class="action">添加判断</button>
+</form>
+</div>
+<div class="flex heading"><h2 class="grow">我的判断 <span id="myCount"></span></h2><button id="export">导出个人判断</button></div>
+<div class="panel" id="mine"></div>
+<div class="flex heading"><h2 class="grow">外部视角</h2><button id="import">导入 JSON</button></div>
+<p class="sub">文件没有身份验证，导入后需手动启用。90 天内的建议默认仅作提示，意见相反时显示分歧。关联已信任的推荐人后，正面推荐可参与来源排序。</p>
+<input id="file" type="file" accept=".json,application/json" hidden>
+<div id="peers"></div>
+<dialog id="preview">
+<h2>检查外部视角</h2><p class="sub" id="summary"></p>
+<div id="sample"></div>
+<form id="accept">
+<label>给来源起个名字<input required maxlength="30" id="source" placeholder="例如，读书会小林"></label>
+<div class="flex"><button type="button" id="cancel">取消</button><button class="action">导入并保持停用</button></div>
+</form>
+</dialog>
+</section>
+<section id="sites" hidden>
+<h1>适用网站</h1><p class="sub">按网站单独开关。首次加载扩展后，请刷新已打开的网页。</p>
+<div id="networks" class="panel"></div>
+</section>
+</main>
+<div class="right">
+<div class="power flex"><div class="grow"><strong>全局过滤</strong><small id="state"></small></div><div class="flex" id="power"></div></div>
+<div class="panel padded" id="compareLab" hidden>
+<h2 class="flex" data-icon="spark">对照两条推文</h2>
+<small>输入示例账号或你设置的推荐对象。</small>
+<label>推文 A<textarea id="before" rows="3" maxlength="1800"></textarea></label>
+<label>内容 B 的作者或刊物<input id="compareAuthor" placeholder="@用户名或域名" maxlength="120"></label>
+<label>推文 B<textarea id="after" rows="3" maxlength="1800"></textarea></label>
+<div class="flex examples"><button id="cross">跨语言</button><button id="same">转述</button><button id="update">新数据</button><button id="counter">反驳</button></div>
+<button class="action" id="compareLocal">用本地模型对照</button>
+<div id="compareOutput" role="status"></div>
+<small id="compareStatus" role="status"></small>
+</div>
+<div class="panel padded" id="lab">
+<h2 class="flex" data-icon="spark">试一条帖子</h2>
+<small>用当前规则预览过滤结果。</small>
+<label>网站<select id="testNetwork"></select></label>
+<label>作者<input id="testAuthor" placeholder="账号或昵称（选填）"></label>
+<label>帖子内容<textarea id="testText" rows="4" placeholder="粘贴一段文字试试"></textarea></label>
+<div class="flex examples"><button id="ex1">抽奖示例</button><button id="ex2">技术示例</button></div>
+<div id="result" role="status"></div>
+<small>这里只测试文字和作者，不模拟广告标记或列表去重。</small>
+</div>
+</div>
+</div>
+<div id="toast" role="status" hidden></div>
+<script src="engine.js"></script><script src="increment.js"></script><script src="ui.js"></script><script src="x-options.js"></script><script src="options.js"></script>
+</body></html>

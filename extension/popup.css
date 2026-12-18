@@ -1,0 +1,35 @@
+body{width:376px;font-size:14px}
+header{padding:17px 19px 15px}
+#settings{background:white;padding:8px;border:1px solid var(--line);border-radius:11px;color:#36534c}
+#discover{font-size:13px;background:#e2f1e7;padding:8px 11px;border-radius:11px;gap:6px}
+#discover i,#discover svg{width:16px;height:16px}
+main{padding:0 18px}
+#hero{background:#09584d url(icons/hills.svg) center bottom/cover no-repeat;border-radius:18px;padding:16px 19px;height:142px;color:white}
+#hero.paused{filter:grayscale(.85)}
+#status{font-size:13px}
+#power .toggle{background:#65887f;width:33px;height:19px}
+#power .toggle:before{width:13px;height:13px}
+#power .toggle:checked{background:#e0f893}
+#power .toggle:checked:before{background:#104b40;transform:translateX(14px)}
+#metric{display:flex;align-items:baseline;gap:9px;margin:6px 0 4px}
+#folded{font:600 42px/1.22 "Segoe UI",sans-serif;letter-spacing:-1px}
+#total{font-size:13px}
+#site{font-size:12px;color:#dbf2e9;text-shadow:0 1px 3px #09584d}
+.heading{margin:17px 2px 9px}
+h2{font-size:14px}
+.heading button{font-size:12px;font-weight:500;gap:1px}
+.heading i,.heading svg{width:14px;height:14px}
+.panel{padding:0 15px;border-radius:14px}
+.row{min-height:46px;font-size:13px;gap:11px}
+.row strong{font-weight:500}
+form.flex{gap:7px}form input{font-size:13px}
+.action{height:42px;width:43px}
+.chip{max-width:142px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;padding:3px 10px}
+footer{border-top:1px solid var(--line);margin-top:17px}
+footer button{width:100%;font-size:13px;padding:14px 21px}
+#peerCount{font-size:12px;font-weight:400;color:var(--muted);text-align:right}
+#xPanel{padding:12px 3px 10px;border-bottom:1px solid var(--line);font-size:13px}
+#xStats,#resetX{font-size:12px;color:var(--muted);font-weight:400}
+body:has(#xPanel:not([hidden])) header{padding:11px 19px}
+body:has(#xPanel:not([hidden])) .heading{margin:11px 2px 7px}
+body:has(#xPanel:not([hidden])) footer{margin-top:10px}

@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.bin binary
+*.wasm binary
+*.ort binary
+*.png binary
+extension/local/ort*.mjs -text -diff linguist-vendored
+extension/local/ORT-*.txt linguist-vendored

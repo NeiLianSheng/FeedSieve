@@ -1,0 +1,57 @@
+body{max-width:1120px;margin:auto;padding:0 34px 60px}
+header{padding:26px 0}
+#cover{padding:29px 36px 30px;background:#09584d url(icons/hills.svg) no-repeat right bottom;background-size:auto 100%;border-radius:21px;color:white}
+h1{font-size:31px;letter-spacing:.2px}
+#cover p{color:#d3eee4;margin:6px 0 21px;max-width:58%}
+#counts{font-size:13px;color:#e0f4ec}
+#refresh{background:#e0f893;border-radius:9px;padding:8px 16px;color:#13473a;font-size:13px;margin-right:5px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 282px;gap:30px;margin-top:27px}
+nav.flex{gap:29px;border-bottom:1px solid #dae4de}
+nav button{font-size:15px;padding:11px 1px 13px;color:var(--muted);border-bottom:3px solid transparent}
+nav button[aria-pressed=true]{color:var(--green);border-color:var(--green)}
+.heading{margin:17px 0}
+#platform{font-size:13px;padding:6px 9px;width:110px}
+.panel{padding:20px 22px;margin-bottom:15px}
+aside h2{margin-bottom:10px}aside i{color:var(--green)}
+aside p{font-size:13px;color:var(--muted);line-height:1.8;margin-top:10px}
+form.flex{margin-top:13px;gap:6px}form .action{padding:11px}form input{font-size:13px}
+form .action i{color:white}
+article{overflow-wrap:anywhere}article h2{font-size:19px}
+article p{color:#536962;margin:13px 0;font-size:14px}
+.avatar{height:45px;width:45px;border-radius:14px;display:grid;place-items:center;font:bold 21px Georgia;color:#255949;background:#dcf0e6;flex:none}
+article:nth-child(4n+2) .avatar{background:#eae6fa;color:#655185}
+article:nth-child(4n+3) .avatar{background:#ffeed3;color:#945422}
+article:nth-child(4n+4) .avatar{background:#deebf8;color:#415f8c}
+article small{font-size:12px}
+.bookmark{padding:7px 12px;border-radius:9px;border:1px solid var(--line);font-size:13px;white-space:nowrap}
+.bookmark[aria-pressed=true]{background:var(--pale)}
+.sample{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:7px 0 3px;font-size:14px;font-weight:500}
+.sample:before{content:"↗";margin-right:8px;color:#71988c}
+.refs{border-top:1px solid #ebefed;padding-top:3px}
+.visit{display:flex;gap:18px;margin-top:14px;font-size:13px}
+.empty{padding:34px 22px;text-align:center}.empty h2{margin-bottom:9px}.empty button{margin-top:17px}
+nav.flex{flex-wrap:wrap;column-gap:clamp(13px,2vw,28px)}
+#archiveControls h2{margin:0}#archiveState{margin-top:7px}
+.half,.tools{margin:15px 0;font-size:13px}
+.half select{width:88px;padding:6px 8px;font-size:13px}
+.tools{justify-content:space-between;margin-bottom:0}
+.delete,#erase{color:#9b5647;font-size:12px;margin-left:auto}
+#erase:disabled{opacity:.4;cursor:default}
+#historyPanel{margin-bottom:15px}
+#storageStatus{font-size:12px;margin:7px 3px}
+.historyBlock{background:#f1f7f3;border-radius:12px;padding:13px 15px;margin:15px 0}
+.historyBlock strong{font-size:13px;color:#125445}
+.historyBlock .score{padding:2px 9px;background:#d5ecdf;border-radius:7px}
+.historyBlock small{margin-top:4px}
+.historyBlock .trail{color:#116456}
+.bars{height:48px;display:flex;align-items:flex-end;gap:4px}
+.bar{background:#c9d8d1;flex:1;min-height:3px;border-radius:3px;overflow:hidden;display:flex;align-items:flex-end}
+.kept{background:#228970;width:100%}
+.historyBlock .legend{margin-top:8px;font-size:11px}
+dialog{border:0;color:var(--ink);padding:24px;max-width:min(390px,92vw);border-radius:18px;overflow-wrap:anywhere}
+dialog::backdrop{background:#0d332d66}
+dialog p{margin:16px 0 20px}
+dialog .flex{justify-content:flex-end;gap:20px}
+#applyErase{background:#994634}
+@media(max-width:860px){.layout{grid-template-columns:1fr}#cover{background-size:44% auto}#cover p{max-width:75%}aside{display:grid;grid-template-columns:1fr 1fr;gap:12px}}
+@media(max-width:570px){body{padding:0 14px 40px}#cover{padding:22px;background-size:125px auto}#cover p{max-width:100%}#cover .flex{align-items:start;flex-direction:column}nav.flex{gap:0;justify-content:space-between}nav button{font-size:13px}.layout{gap:10px}aside{display:block}.panel{padding:17px}.avatar{display:none}article h2{font-size:16px}#counts{max-width:67%}}

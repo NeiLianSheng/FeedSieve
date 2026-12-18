@@ -1,0 +1,28 @@
+FeedSieve — offline inference assets
+
+The multilingual MiniLM model is distributed under Apache License 2.0.
+See Apache-2.0.txt.
+Original model and tokenizer by the Sentence Transformers contributors
+https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+Quantized ONNX conversion by Xenova
+https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2/tree/2c4055b12046f11709e9df2c122e59ffbdc2f900
+Upstream SHA-256
+onnx/model_quantized.onnx 66fc00f5f29afcaff34092e1bdd20008ca3918265a82fb9695a551e510cc4ebc
+tokenizer.json b60b6b43406a48bf3638526314f3d232d97058bc93472ff2de930d43686fa441
+
+Modifications for FeedSieve
+The quantized token gather was moved outside the graph. Its 384-byte rows
+are in rows-0.bin through rows-61.bin. The remaining encoder is serialized
+in ORT format after basic optimization. The Unigram vocabulary and scores
+were repacked into vocab.bin with a compact UTF-8 index. The local tokenizer
+uses NFKC normalization, whitespace splitting, and Unigram decoding. Token
+sequences over 96 or containing unknown pieces are skipped. Mean pooling
+and L2 normalization run in the extension's service worker.
+
+ONNX Runtime Web 1.22.0, MIT License, Microsoft Corporation
+https://github.com/microsoft/onnxruntime/tree/v1.22.0
+See ORT-License.txt and ORT-Notices.txt.
+ort.mjs is the packaged ort.wasm.min.mjs modified for a static local WASM
+factory import. The Node-specific top-level await was removed from
+ort-wasm-simd-threaded.mjs for Chrome service worker compatibility.
+The corresponding WASM binary is unmodified.

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>值得订阅 · 净读</title>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="discover.css"></head>
+<body>
+<header class="flex"><div class="brand grow"><img src="icons/mark.svg" alt="">净读 <span>FeedSieve</span></div><a class="flex" data-icon="tune" href="options.html">过滤设置</a></header>
+<main>
+<div id="cover"><h1>值得订阅</h1><p>从 X 和 Substack 中，找到持续带来新信息的作者与刊物。</p>
+<div class="flex"><button id="refresh">刷新推荐</button><span id="counts" role="status">正在读取已打开的页面…</span></div>
+</div>
+<div class="layout">
+<div>
+<nav class="flex" aria-label="推荐分类"><button data-list="ranked">优先订阅</button><button data-list="profiles">信誉档案</button><button data-list="read">先读一篇</button><button data-list="starter">精选刊物</button><button data-list="saved">我的收藏</button></nav>
+<div class="flex heading"><p id="explain" class="grow sub"></p><select id="platform" aria-label="按平台筛选"><option value="">全部平台</option><option value="x">X / Twitter</option><option value="substack">Substack</option></select></div>
+<div id="historyPanel" hidden>
+<input id="sourceFilter" type="search" placeholder="搜索作者、账号或刊物域名" aria-label="搜索档案">
+<small id="storageStatus"></small></div>
+<div id="list"></div>
+</div>
+<aside>
+<section class="panel" id="archiveControls">
+<div class="flex"><h2 class="grow">跨天信誉</h2><div id="archiveSwitch" class="flex"></div></div>
+<small id="archiveState" role="status"></small>
+<div class="flex half"><label for="halfLife" class="grow">权重减半时间</label><select id="halfLife"><option value="7">7 天</option><option value="14">14 天</option><option value="30">30 天</option></select></div>
+<small>本机最多保留 90 天的来源统计和指纹，不保存帖子正文。暂停后仅按当前页面推荐。</small>
+<div class="flex tools"><button id="viewProfiles">查看档案</button><button id="erase">清空档案</button></div>
+</section>
+<section class="panel"><h2 class="flex" data-icon="spark">我的兴趣</h2>
+<small>只推荐含任一兴趣词的来源。可同时添加中英文，例如“数据库”和“database”。</small>
+<form class="flex" id="interestsForm"><input aria-label="兴趣词" placeholder="输入感兴趣的话题" required maxlength="48"><button class="action" aria-label="添加兴趣" data-icon="plus"></button></form>
+<div class="chips" id="interests"></div></section>
+<section class="panel"><h2 class="flex" data-icon="shield">推荐依据</h2>
+<p>跨天来源优先看近期保留率、增量、资料线索、兴趣和当前信任路径。每个来源每天最多计 8 条。信誉分仅反映你的阅读样本，不验证事实。</p>
+<p>尚无跨天档案时按当前窗口推荐。点击刷新重新汇总。收藏只记住来源，是否订阅或付费由你决定。</p>
+</section>
+</aside>
+</div>
+</main>
+<div id="toast" role="status" hidden></div>
+<dialog id="confirmation"><h2 id="confirmTitle"></h2><p id="confirmText"></p><div class="flex"><button id="cancelErase">取消</button><button id="applyErase" class="action">确认删除</button></div></dialog>
+<script src="engine.js"></script><script src="increment.js"></script><script src="discovery.js"></script><script src="reputation.js"></script><script src="ui.js"></script><script src="discover.js"></script>
+</body></html>

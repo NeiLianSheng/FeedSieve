@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>净读 · FeedSieve</title><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="popup.css"></head>
+<body>
+<header class="flex"><div class="brand grow"><img src="icons/mark.svg" alt="">净读 <span>FeedSieve</span></div>
+<button class="flex" id="discover" data-icon="heart">值得订阅</button>
+<button class="flex" id="settings" data-icon="tune" aria-label="打开设置" title="打开设置"></button></header>
+<main>
+<section id="hero">
+<div class="flex"><strong id="status">过滤已开启</strong><div id="power" class="flex"></div></div>
+<div id="metric"><b id="folded">—</b> <span id="total">条已折叠</span></div>
+<div id="site">当前页面未连接</div>
+</section>
+<div class="flex" id="xPanel" hidden><button id="xSettings" class="flex grow" data-icon="spark">内容增量<span id="xStats"></span></button><button id="resetX" title="清空已移出列表的历史样本">清空历史</button></div>
+<div class="heading flex"><h2 class="grow">常用规则</h2><button id="more" class="flex">全部规则</button></div>
+<section class="panel" id="rules"></section>
+<div class="heading flex"><h2 class="grow">屏蔽词</h2><button id="words">管理</button></div>
+<form class="flex" id="mutedForm"><input maxlength="64" aria-label="新增屏蔽词" placeholder="输入不想看到的词，回车添加" required><button class="action" data-icon="plus" aria-label="添加"></button></form>
+<div id="muted" class="chips"></div>
+</main>
+<footer><button class="flex" id="perspectives" data-icon="people">信任视角<span id="peerCount" class="grow"></span></button></footer>
+<div id="toast" role="status" hidden></div>
+<script src="engine.js"></script><script src="ui.js"></script><script src="popup.js"></script>
+</body></html>
