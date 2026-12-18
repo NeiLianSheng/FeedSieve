@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_extensionName__",
   "description": "__MSG_extensionDescription__",
-  "version": "1.5.0",
+  "version": "1.7.0",
   "background": {
     "service_worker": "semantic-worker.js",
     "type": "module"
@@ -12,7 +12,8 @@
   },
   "minimum_chrome_version": "109",
   "permissions": [
-    "storage"
+    "storage",
+    "contextMenus"
   ],
   "icons": {
     "16": "icons/16.png",
@@ -55,6 +56,7 @@
         "increment.js",
         "discovery.js",
         "reputation.js",
+        "x-blocks.js",
         "sites.js",
         "content.js"
       ],

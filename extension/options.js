@@ -64,8 +64,27 @@ function drawTrust(){
     $('peers').append(panel);
   }
 }
+function renderPostRules(){
+  const rules=config.xRules.filter(FeedSieveBlocks.valid);
+  $('xRules').replaceChildren(...rules.map(rule=>{
+    const entry=node('div','entry flex');
+    const label=node('span','grow',FeedSieveBlocks.describe(rule));
+    label.title=rule.value;
+    const remove=node('button','',t('撤销规则'));
+    remove.onclick=async()=>{
+      const ok=await chrome.runtime.sendMessage({type:'setXRule',rule,hide:false}).catch(()=>false);
+      toast(ok===true?t('已撤销这条规则'):t('未能保存，请重试。'));
+    };
+    entry.append(label,remove);
+    return entry;
+  }));
+  if(!rules.length)$('xRules').append(node('small','',t('还没有右键屏蔽规则')));
+}
 function render(languageOnly=false){
   localizePage(config.language);
+  renderPostRules();
+  $('hiddenCount').textContent=t('本机已屏蔽 {0} 条，最多保留最近 500 条。',config.xHidden.length);
+  $('clearHidden').disabled=!config.xHidden.length;
   for(const id of ['network','testNetwork']){
     for(const option of $(id).options)option.textContent=t(F.sites[option.value][0]);
   }
@@ -162,7 +181,11 @@ for(const [k,[label]] of Object.entries(F.sites)){
   for(const id of ['network','testNetwork']) $(id).add(new Option(label,k));
 }
 addEventListener('hashchange',page);
-chrome.storage.local.get(F.defaults).then(c=>{
+$('clearHidden').onclick=()=>{
+  if(confirm(t('撤销全部单帖屏蔽？其他过滤规则仍会生效。')))save({xHidden:[]},t('已撤销全部单帖屏蔽'));
+};
+const optionDefaults={...F.defaults,xHidden:[],xRules:[]};
+chrome.storage.local.get(optionDefaults).then(c=>{
   config=c;
   localizePage(c.language);
   setExample('same');
@@ -179,7 +202,7 @@ chrome.storage.local.get(F.defaults).then(c=>{
   listAuthors();
   chrome.storage.onChanged.addListener(async(changes,area)=>{
     if(area==='local') {
-      config=await chrome.storage.local.get(F.defaults);
+      config=await chrome.storage.local.get(optionDefaults);
       if(changes.language){
         localizePage(config.language);
         if(sample)$(sample).click();

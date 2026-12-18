@@ -22,7 +22,7 @@
     if(pending.size)writeTimer=setTimeout(flush,500);
   }
   function logRow(row){
-    if(!recording()||!row.item||!row.last)return;
+    if(!recording()||!row.item||!row.last||row.last.manual)return;
     const sample=FeedSieve.discovery.snapshot(key,row.item,row.last);
     const record=FeedSieve.rep.entry(sample,profileTerms,row.item.text,FeedSieve.X.features(row.item),vectors.get(row.item.text));
     if(!record)return;
@@ -66,6 +66,96 @@
   }
   const recent=new Map();
   const rows=new Map(), dirty=new Set(), hosts=new WeakSet();
+  const hiddenPosts=new Set();
+  const postRules=key==='x'?FeedSieveBlocks.create():null;
+  let contextTarget,notice;
+  function notify(message){
+    notice?.remove();
+    const el=notice=document.createElement('div');
+    el.setAttribute('role','status');
+    el.lang=FeedSieveI18n.language;
+    el.textContent=message;
+    el.style.cssText='position:fixed;z-index:2147483647;bottom:32px;left:50%;transform:translateX(-50%);padding:12px 20px;border-radius:12px;background:#20584c;color:white;font:14px/1.5 system-ui;pointer-events:none';
+    document.body.append(el);
+    setTimeout(()=>el.remove(),3000);
+  }
+  function capturePost(event){
+    if(!event.isTrusted)return;
+    contextTarget=null;
+    if(!settings.enabled || settings.offSites.includes('x') ||
+      event.target.closest?.('input,textarea,[contenteditable="true"]'))return;
+    // Never suppress Chrome's own menu. Keep only a short-lived identity, not a DOM node.
+    if(scheduled || url!==location.href)refresh();
+    const row=rows.get(event.composedPath().find(node=>rows.has(node)));
+    if(row){
+      const link=event.target.closest?.('a[href]');
+      const domain=FeedSieveBlocks.linkDomain(link);
+      contextTarget={token:row.item.token,url,at:Date.now(),domain,
+        unresolved:link?.hostname==='t.co' && !domain};
+    }
+  }
+  async function setHidden(row,hide){
+    const {token}=row.item;
+    if(!row.el.isConnected || rows.get(row.el)!==row)return;
+    if(chrome.extension.inIncognitoContext || typeof token==='symbol'){
+      if(hide){
+        hiddenPosts.add(token);
+        if(chrome.extension.inIncognitoContext && hiddenPosts.size>500)hiddenPosts.delete(hiddenPosts.values().next().value);
+      }
+      else hiddenPosts.delete(token);
+    }else{
+      const saved=await chrome.runtime.sendMessage({type:'setXHidden',token,hide}).catch(()=>false);
+      if(!saved)return notify(t('未能保存，请重试。'));
+    }
+    if(rows.get(row.el)===row)row.open=!hide;
+    schedule();
+  }
+  async function setRule(rule,hide){
+    let saved;
+    if(chrome.extension.inIncognitoContext){
+      const next=FeedSieveBlocks.change(postRules.list,rule,hide);
+      if(next){postRules.replace(next);schedule();}
+      saved=next?true:'limit';
+    }else{
+      saved=await chrome.runtime.sendMessage({type:'setXRule',rule,hide}).catch(()=>false);
+    }
+    if(saved==='limit')return notify(t('规则数量已达上限，请先在设置中移除旧规则。'));
+    if(!saved)return notify(t('未能保存，请重试。'));
+    notify(hide?FeedSieveBlocks.describe(rule):t('已撤销这条规则'));
+  }
+  function hideTarget({kind,selection}){
+    const target=contextTarget;
+    contextTarget=null;
+    if(!settings.enabled || settings.offSites.includes('x'))return;
+    if(!target)return notify(t('请在帖子上右击，再选择屏蔽。'));
+    if(scheduled || url!==location.href)refresh();
+    const row=Array.from(rows.values()).find(r=>r.item.token===target.token);
+    if(!row || target.url!==location.href || Date.now()-target.at>60000)
+      return notify(t('帖子已变化，请重新右击。'));
+    if(kind==='post')return setHidden(row,true);
+    const item=row.item;
+    let value;
+    if(kind==='author'){
+      value=FeedSieve.X.handle(item.author);
+      if(!value)return notify(t('未识别到这条帖子的作者。'));
+    }else if(kind==='keyword'){
+      value=selection?.replace(/\s+/g,' ').trim();
+      if(!value || !FeedSieve.norm(item.text).includes(FeedSieve.norm(value)))
+        return notify(t('请在主帖正文中选中文字后右击。'));
+      if(selection.length>64)return notify(t('请选取不超过 64 个字符。'));
+    }else if(kind==='domain'){
+      const hosts=item.domains;
+      if(target.unresolved || (target.domain && !hosts.includes(target.domain)) || !hosts.length)
+        return notify(t('没有可识别的外部域名，请右击主帖中的外链。'));
+      if(!target.domain && hosts.length!==1)return notify(t('帖子包含多个域名，请直接右击要屏蔽的链接。'));
+      value=target.domain || hosts[0];
+    }else if(kind==='similar'){
+      value=item.text.trim();
+      if(!value || value.length>600 || !FeedSieve.X.features({text:value}))
+        return notify(t('正文过短或超过 600 字符，请改用关键词或单帖屏蔽。'));
+    }else return;
+    setRule({kind,value},true);
+  }
   const vectors=new Map(), near=new Set();
   let generation=0, embedding=false, semanticTimer, modelStatus='idle', retryAt=0;
   const proximity=stream?new IntersectionObserver(entries=>{
@@ -96,13 +186,21 @@
     if(!shouldRun() || embedding)return;
     const eco=settings.xSemantic==='eco';
     const selected=new Set();
+    const limit=eco?1:3;
+    // Share the existing inference budget and cache with explicit similarity rules.
+    if(postRules && near.size)for(const text of postRules.samples.keys()){
+      if(!vectors.has(text))selected.add(text);
+      if(selected.size>=limit)break;
+    }
     for(const el of near){
+      if(selected.size>=limit)break;
       const r=rows.get(el);
-      if(!r || !el.isConnected || (eco&&!r.visible) || !r.last || r.last.reason || r.last.kind==='repeat')continue;
+      if(!r || !el.isConnected || (eco&&!r.visible) || !r.last || r.last.manual)continue;
+      const useSample=postRules?.samples.size && !r.last.pinned;
+      if(!useSample && (r.last.reason || r.last.kind==='repeat'))continue;
       const {text}=r.item;
-      if(vectors.has(text) || !FeedSieve.X.eligible(r.item))continue;
+      if(vectors.has(text) || !FeedSieve.X.eligible(useSample && r.item.extra?{text}:r.item))continue;
       selected.add(text);
-      if(selected.size>=(eco?1:3))break;
     }
     if(!selected.size)return;
     const texts=[...selected],version=generation;
@@ -115,7 +213,9 @@
       if(!res?.vectors || res.vectors.length!==texts.length)throw Error('Model unavailable');
       for(let i=0;i<texts.length;i++) {
         vectors.set(texts[i],FeedSieve.X.decode(res.vectors[i]));
-        if(vectors.size>(eco?96:256))vectors.delete(vectors.keys().next().value);
+        if(vectors.size>(eco?96:256)){
+          for(const text of vectors.keys())if(!postRules?.samples.has(text)){vectors.delete(text);break;}
+        }
       }
       modelStatus='ready';
       schedule();
@@ -196,8 +296,9 @@
       button:hover{text-decoration:underline}
       @media(prefers-color-scheme:dark){section,p{background:#193631;color:#bad7cf}button,b{color:#82e0c4}}
       </style>
-      <section><b></b><span></span><button type="button"></button><button type="button"></button></section><p hidden></p>`;
-    const [why,toggle]=root.querySelectorAll('button');
+      <section><b></b><span></span><button type="button"></button><button type="button" hidden></button><button type="button"></button></section><p hidden></p>`;
+    const [why,undo,toggle]=root.querySelectorAll('button');
+    undo.onclick=()=>row.last?.rule?setRule(row.last.rule,false):setHidden(row,false);
     const detail=root.querySelector('p'), label=root.querySelector('span');
     root.addEventListener('click',e=>e.stopPropagation());
     why.onclick=()=>{
@@ -209,11 +310,12 @@
       row.open=!row.open;
       refresh();
     };
-    return {host,why,toggle,detail,label,brand:root.querySelector('b')};
+    return {host,why,undo,toggle,detail,label,brand:root.querySelector('b')};
   }
   function render(row,result) {
     const {el,item}=row;
     const {reason,note,split,match,badge,trail}=result;
+    if(result.manual && (!row.last?.manual || row.last.rule!==result.rule))row.open=false;
     row.last=result;
     if(row.observed && row.logged==='kept' && (reason || result.kind==='repeat' || item.ad))logRow(row);
     if (!reason && !note) {
@@ -231,6 +333,10 @@
     hide(el,folded);
     hide(item.meta,folded);
     v.label.textContent=[t(badge||reason),split?t('视角有分歧'):trail?t('{0} 级信任',trail.hops):note&&!badge?t('信任视角'):''].filter(Boolean).join(' · ');
+    v.label.title=result.manual?v.label.textContent:'';
+    if(result.manual){
+      v.undo.textContent=result.rule?t('撤销规则'):t('撤销屏蔽');
+    }
     if(v.host.lang!==FeedSieveI18n.language){
       v.host.lang=FeedSieveI18n.language;
       v.brand.textContent=t('净读');
@@ -238,6 +344,7 @@
       v.why.setAttribute('aria-expanded',String(!v.detail.hidden));
     }
     v.why.hidden=!note;
+    v.undo.hidden=!result.manual;
     const detailKey=JSON.stringify([v.host.lang,note,match?.id,match?.text,match?.author]);
     if(v.key!==detailKey){
       v.key=detailKey;
@@ -267,6 +374,7 @@
     if(trail) stats.paths++;
   }
   function detach(row,remember) {
+    if(typeof row.item.token==='symbol')hiddenPosts.delete(row.item.token);
     watching.delete(row);
     exposure?.unobserve(row.el);
     proximity?.unobserve(row.el);
@@ -301,7 +409,11 @@
       let row=rows.get(el);
       if (!row || changed || dirty.has(el) || key==='hn' || key==='substack') {
         const item=adapter.read(el);
-        if (row && (changed || ['id','text','author','meta'].some(k=>row.item[k]!==item[k]))) {
+        const sameContent=row && !changed && ['id','text','author','meta'].every(k=>row.item[k]===item[k]);
+        if(key==='x' && !item.token){
+          item.token=sameContent && typeof row.item.token==='symbol'?row.item.token:Symbol();
+        }
+        if (row && (!sameContent || item.token!==row.item.token)) {
           detach(row,!changed && item.id!==row.item.id);
           row=null;
         }
@@ -331,8 +443,8 @@
     for (const r of records) {
       const el=r.target.nodeType===1 ? r.target : r.target.parentElement;
       if (!el || hosts.has(el)) continue;
-      let parent=el.closest(adapter.selector);
-      if(key==='substack'&&!parent){
+      let parent=rows.has(el)?el:el.closest(adapter.selector);
+      if((key==='substack'&&!parent) || (key==='x' && parent && !rows.has(parent))){
         for(let p=el;p;p=p.parentElement)if(rows.has(p)){parent=p;break;}
       }
       if (parent) {
@@ -357,19 +469,37 @@
     recent.clear();
     settings=next;
     judge=evaluate(next,key);
-    if(stream) timeline=FeedSieve.X.timeline(next,key);
+    if(stream) timeline=FeedSieve.X.timeline(key==='x'?{...next,hiddenPosts,postRules}:next,key);
     observer.disconnect();
     refresh();
     if (settings.enabled && !settings.offSites.includes(key)) observer.observe(document.documentElement,{
       subtree:true,childList:true,characterData:true,attributes:true,
-      attributeFilter:['post-title','author','promoted','is-promoted','href','data-author','data-testid']
+      attributeFilter:['post-title','author','promoted','is-promoted','href','data-author','data-testid',
+        ...(key==='x'?['role','lang','dir','aria-haspopup','data-expanded-url','title']:[])]
     });
   }
-  chrome.storage.local.get(defaults).then(next=>{
+  const persistPosts=key==='x' && !chrome.extension.inIncognitoContext;
+  chrome.storage.local.get(persistPosts?{...defaults,xHidden:[],xRules:[]}:defaults).then(next=>{
+    if(persistPosts){
+      postRules.replace(next.xRules);
+      delete next.xRules;
+      for(const token of next.xHidden)hiddenPosts.add(token);
+      delete next.xHidden;
+    }
+    if(key==='x')window.addEventListener('contextmenu',capturePost,true);
     FeedSieveI18n.set(next.language);
     configure(next);
     chrome.storage.onChanged.addListener((changes,area)=>{
       if(area!=='local')return;
+      if(persistPosts && changes.xRules){
+        postRules.replace(changes.xRules.newValue||[]);
+        schedule();
+      }
+      if(persistPosts && changes.xHidden){
+        for(const token of hiddenPosts)if(typeof token==='string')hiddenPosts.delete(token);
+        for(const token of changes.xHidden.newValue||[])hiddenPosts.add(token);
+        schedule();
+      }
       if(changes.language){
         // Repaint existing rows without resetting the comparison history or vector cache.
         FeedSieveI18n.set(changes.language.newValue);
@@ -382,10 +512,14 @@
         if(!recording()){watching.clear();pending.clear();}
         else if(changes.profilesEnabled)for(const row of rows.values())watch(row);
       }
-      if(Object.keys(changes).some(k=>!['language','savedSources','interests','profilesEnabled','halfLife'].includes(k)))chrome.storage.local.get(defaults).then(configure);
+      if(Object.keys(changes).some(k=>!['language','savedSources','interests','profilesEnabled','halfLife','xHidden','xRules'].includes(k)))chrome.storage.local.get(defaults).then(configure);
     });
     chrome.runtime.onMessage.addListener((msg,sender,respond)=>{
       if (msg.type==='stats') respond({...stats,key,modelStatus,cached:vectors.size});
+      if(msg.type==='hideXPost' && key==='x' && sender.id===chrome.runtime.id){
+        hideTarget(msg);
+        respond(true);
+      }
       if(msg.type==='forgetProfile' && stream){
         for(const [k,v] of pending)if(v.id===msg.id)pending.delete(k);
         for(const r of rows.values())if(FeedSieve.discovery.snapshot(key,r.item,r.last)?.source===msg.id){

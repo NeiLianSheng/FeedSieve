@@ -1,4 +1,5 @@
 import './profile-store.mjs';
+import './context-menu.mjs';
 import * as ort from './local/ort.mjs';
 import {tokenizer} from './local/tokenizer.mjs';
 const asset=file=>chrome.runtime.getURL('local/'+file);

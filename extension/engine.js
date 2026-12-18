@@ -80,6 +80,7 @@
     for (const p of c.peers) if (p.enabled) add(p.list,p.name);
     return (item,seen)=>{
       if (!c.enabled || c.offSites.includes(site)) return {reason:'',note:''};
+      if(site==='x' && c.hiddenPosts?.has(item.token))return {reason:'已手动屏蔽',manual:true,note:''};
       const text=norm(item.text);
       const hits=(index.get(account(item.author)) || []).filter(o=>
         (!o.source || Date.now()-o.date < lifetime) && (!o.words.length || o.words.some(w=>text.includes(w))));

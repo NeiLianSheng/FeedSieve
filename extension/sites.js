@@ -31,6 +31,54 @@
     }
     return Array.from(cards).filter(el=>{for(let p=el.parentElement;p;p=p.parentElement)if(cards.has(p))return false;return true;});
   }
+  const classicTweet='article[data-testid="tweet"]';
+  // Keep the observer selector usable on detached timeline fragments too.
+  const xSelector='article,[role="article"]';
+  const xHost=/^(?:www\.|mobile\.)?(?:x|twitter)\.com$/i;
+  const xContent='[data-testid="tweetText"],div[lang][dir="auto"],[data-testid="User-Name"],[role="link"],[data-testid="card.wrapper"],[data-testid="quoteTweet"]';
+  // On modern X, the disclosure links to the advertiser beside the post menu.
+  // A profile name, a link in the body or a badge on a quote is not evidence.
+  function xAdLink(article){
+    for(const menu of article.querySelectorAll('button[aria-haspopup="menu"]')){
+      const link=menu.previousElementSibling;
+      if(link?.matches('a[href]') && label.test(link.textContent.trim()) &&
+        xHost.test(link.hostname) && /^\/\w+\/?$/.test(link.pathname) &&
+        link.closest('article')===article && !link.closest(xContent))return link;
+    }
+  }
+  // New X timelines wrap each post in a permalink and an article. One li can
+  // contain several posts, and each post may contain its own quoted article.
+  function xPermalink(el){
+    const link=el.querySelector(':scope > a[href*="/status/"]');
+    if(!link || !xHost.test(link.hostname))return null;
+    return link.pathname.match(/^\/(\w+)\/status\/(\d+)(?:\/|$)/);
+  }
+  function xToken(article,id,author,body){
+    if(id)return 'p:'+id;
+    // Carousel ad links can include tracking parameters that change on reload.
+    const link=Array.from(article.querySelectorAll('a[href]')).find(a=>
+      /^https?:$/.test(a.protocol) && !xHost.test(a.hostname) && a.closest('article')===article);
+    const copy=FeedSieve.norm(body?.textContent);
+    if(!author || (!copy && !link))return;
+    return 'a:'+FeedSieve.rep.hash(JSON.stringify([author?.toLowerCase(),copy,link && link.origin+link.pathname]));
+  }
+  function xCards(){
+    if(/^\/(?:i\/(?:chat|messages)|messages|chat)(?:\/|$)/i.test(location.pathname))return [];
+    const cards=new Set();
+    for(const el of document.querySelectorAll(classicTweet+',main [role="article"],main li > div > article')){
+      let parent=el.parentElement;
+      while(parent && !cards.has(parent))parent=parent.parentElement;
+      if(parent || el.closest('aside,nav,[contenteditable="true"]'))continue;
+      if(!el.matches(classicTweet)){
+        if(el.matches('article')){
+          // Standalone carousels have no permalink. Fold just the marked article.
+          if(el.parentElement.closest('article') || !xAdLink(el))continue;
+        }else if(!xPermalink(el) || !has(el,':scope > article'))continue;
+      }
+      cards.add(el);
+    }
+    return Array.from(cards);
+  }
   const adapters = {
     substack:{
       selector:subCard+','+subSignals,
@@ -60,26 +108,43 @@
       }
     },
     x: {
-      selector: 'article[data-testid="tweet"]',
+      selector:xSelector,
+      cards:xCards,
       read(el) {
-        const name = el.querySelector('[data-testid="User-Name"]');
-        const link = name?.querySelector('a[href*="/status/"]') || el.querySelector('time')?.closest('a') || el.querySelector('a[href*="/status/"]');
-        const id = link?.pathname.match(/\/status\/(\d+)/)?.[1];
-        const author = name?.querySelector('a[href^="/"]')?.pathname.split('/')[1]
-          || name?.textContent.match(/@(\w+)/)?.[1];
-        const body=el.querySelector('[data-testid="tweetText"]');
+        const classic=el.matches(classicTweet);
+        const article=el.matches('article')?el:el.querySelector(':scope > article');
+        const disclosure=xAdLink(article);
+        let id,author;
+        if(classic){
+          const name=el.querySelector('[data-testid="User-Name"]');
+          const link=name?.querySelector('a[href*="/status/"]') || el.querySelector('time')?.closest('a') || el.querySelector('a[href*="/status/"]');
+          id=link?.pathname.match(/\/status\/(\d+)/)?.[1];
+          author=name?.querySelector('a[href^="/"]')?.pathname.split('/')[1] || name?.textContent.match(/@(\w+)/)?.[1]
+            || link?.pathname.match(/^\/(\w+)\/status\//)?.[1];
+          if(author==='i')author='';
+        }else if(article===el){
+          author=disclosure.pathname.split('/')[1];
+        }else{
+          const permalink=xPermalink(el);
+          id=permalink[2];
+          author=permalink[1]==='i'?'':permalink[1];
+        }
+        const own=node=>node.closest('article')===article && !node.closest('[data-testid="quoteTweet"]');
+        const body=Array.from(article.querySelectorAll(classic?'[data-testid="tweetText"]':'[data-testid="tweetText"],div[lang][dir="auto"]')).find(own);
+        const domains=[...new Set(Array.from(article.querySelectorAll('a[href]')).filter(own)
+          .map(FeedSieveBlocks.linkDomain).filter(Boolean))];
         const links=Array.from(body?.querySelectorAll('a[href]') || [])
           .filter(a=>/^https?:$/.test(a.protocol) && (!/^(?:www\.)?(?:x|twitter)\.com$/.test(a.hostname) || a.pathname.includes('/status/')))
           .map(a=>a.href);
         const extra=has(el,'[data-testid="tweetPhoto"],[data-testid="videoPlayer"],video,[data-testid="tweet-text-show-more-link"],[data-testid="card.wrapper"],[data-testid="quoteTweet"],[data-testid="cardPoll"]')
           || el.querySelectorAll('[data-testid="tweetText"],[data-testid="User-Name"]').length>2
-          || !!body?.querySelector('img');
-        return {id,author,text:body?.textContent.trim() || '',links,extra,
+          || has(article,'article,a[href*="/photo/"],a[href*="/video/"]') || !!body?.querySelector('img');
+        return {id,author,domains,token:xToken(article,id,author,body),text:body?.textContent.trim() || '',links,extra,
           protected: !!id && id === location.pathname.match(/\/status\/(\d+)/)?.[1],
-          ad: has(el,'[data-testid="promotedIndicator"],[data-testid="promotedTweet"]') ||
-            Array.from(el.querySelectorAll('span')).some(span=>
-              !span.children.length && label.test(span.textContent.trim()) &&
-              !span.closest('[data-testid="tweetText"],[data-testid="User-Name"],[role="link"],[data-testid="card.wrapper"]'))};
+          ad:!!disclosure || Array.from(article.querySelectorAll('[data-testid="promotedIndicator"],[data-testid="promotedTweet"]')).some(own) ||
+            Array.from(article.querySelectorAll('span')).some(span=>
+              !span.children.length && label.test(span.textContent.trim()) && own(span) &&
+              !span.closest('a,'+xContent))};
       }
     },
     reddit: {

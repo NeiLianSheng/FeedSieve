@@ -25,6 +25,7 @@ npm run test:browser
 | Under `extension/` | Responsibility · 职责 |
 | --- | --- |
 | `sites.js`, `content.js` | Extract feed items, observe visibility, display decisions · 识别内容、可见性与折叠交互 |
+| `context-menu.mjs`, `x-blocks.js` | X context menu, rule storage and matching · X 右键菜单、规则保存与匹配 |
 | `engine.js`, `increment.js` | Rules, trust paths and duplicate comparisons · 过滤、信任链与增量识别 |
 | `semantic-worker.js`, `local/` | Shared model and packaged runtime · 共享本地推理 |
 | `discovery.js`, `reputation.js`, `profile-store.mjs` | Ranking, decay and IndexedDB · 推荐、衰减和存储 |

@@ -29,6 +29,14 @@
 <form class="flex" id="keptForm"><input aria-label="保留词" placeholder="例如，开源项目" maxlength="64" required><button class="action">添加</button></form>
 <div id="kept" class="chips"></div>
 </div>
+<h2>右键屏蔽</h2>
+<div class="panel padded">
+<p>在 X 帖子上右击，打开净读菜单。选中文字可屏蔽关键词，右击外链可屏蔽域名。这些规则只在 X 生效。</p>
+<div id="xRules"></div>
+<hr>
+<h3>单条帖子</h3>
+<div class="flex"><small class="grow" id="hiddenCount"></small><button type="button" id="clearHidden">全部撤销</button></div>
+</div>
 </section>
 <section id="increment" hidden>
 <h1>内容增量</h1>
@@ -122,5 +130,5 @@
 </div>
 </div>
 <div id="toast" role="status" hidden></div>
-<script src="i18n.js"></script><script src="ui-en.js"></script><script src="engine.js"></script><script src="increment.js"></script><script src="ui.js"></script><script src="x-options.js"></script><script src="options.js"></script>
+<script src="i18n.js"></script><script src="ui-en.js"></script><script src="engine.js"></script><script src="increment.js"></script><script src="x-blocks.js"></script><script src="ui.js"></script><script src="x-options.js"></script><script src="options.js"></script>
 </body></html>

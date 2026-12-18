@@ -40,6 +40,7 @@ label input,label select,textarea{display:block;font-weight:400;margin-top:6px;r
 #myCount{font-size:14px;color:var(--muted)}
 .entry{padding:14px 0;overflow-wrap:anywhere;font-size:13px}
 .entry+.entry{border-top:1px solid var(--line)}
+#xRules{max-height:310px;overflow:auto}
 .entry b{color:var(--green);margin-right:6px}
 .entry b.mute{color:#985428}
 .entry small{margin-top:4px;font-size:12px}

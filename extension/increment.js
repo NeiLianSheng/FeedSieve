@@ -223,6 +223,10 @@
     }
     function prepare(item,seen,index,vectors) {
       const result=basic(item,seen);
+      if(active && !result.manual && !result.pinned && c.postRules){
+        const rule=c.postRules.match(item,vectors,c.xSemantic==='eco'?.94:.90);
+        if(rule)return {item,index,rank:0,result:{manual:true,rule,note:'',reason:FeedSieveBlocks.describe(rule)}};
+      }
       const path=active && !result.reason?trust(item):null;
       if(path) {
         result.trail=path;

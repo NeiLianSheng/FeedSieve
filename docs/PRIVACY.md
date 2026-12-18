@@ -14,7 +14,11 @@ On supported pages FeedSieve examines the page address, post text, titles, usern
 
 On X and Substack, FeedSieve uses visibility and time on screen to decide which items or folded notices to count in local source profiles. A visible sample may be counted after about 1.2 seconds. The comparison model, vocabulary and executable code ship with the extension. The model also processes comparison text you enter manually. Your preferences and samples help rank sources on this device.
 
-FeedSieve runs without an account, analytics service or remote inference endpoint. The [manifest](../extension/manifest.json) requests `storage` and declares content scripts for specific HTTPS sites. On those pages the scripts read feed cards, add labels and fold items. A website may detect these layout changes. Visiting a link still sends a normal request to the site.
+FeedSieve runs without an account, analytics service or remote inference endpoint. The [manifest](../extension/manifest.json) requests `storage` and `contextMenus` and declares content scripts for specific HTTPS sites. On those pages the scripts read feed cards, add labels and fold items. A website may detect these layout changes. Visiting a link still sends a normal request to the site.
+
+On X / Twitter, choosing **Hide this post** saves the latest 500 individual hides in `chrome.storage.local`. These contain post IDs or local fingerprints derived from the author, text and destination without query parameters. This list contains no raw post text or links. Use **Undo hide** on a notice or **Undo all** under **Individual posts** in settings. Cards without a usable identifier keep individual hides in page memory only.
+
+The other menu choices save X-specific rules separately in the same local storage. A rule contains the chosen author handle, selected text (up to 64 characters), external hostname, or the post text you chose as a similarity sample (up to 600 characters, including any links in the text). These data may reveal reading interests. Up to 300 rules, including at most 20 similarity samples, stay until removed. Use **Remove rule** on a notice or in settings. Right-click rules created in private windows stay in page memory only.
 
 | Location | What it holds | How to control it |
 | --- | --- | --- |
@@ -44,7 +48,11 @@ Updates appear on this page with a revised date. For questions, [open a project 
 
 在 X 和 Substack 上，净读会检测帖子或折叠提示是否可见、停留了多久，以判断是否计入本地来源档案。可见约 1.2 秒后可能计入样本。模型、词表和运行代码随包提供。你手动输入的对照文字也由本地模型处理。推荐页结合本机偏好和样本排列候选来源。
 
-净读无需账号，不接入统计服务或远程推理接口。[扩展清单](../extension/manifest.json)申请 `storage` 权限，并列出可以运行内容脚本的 HTTPS 网站。脚本在这些页面读取信息流卡片、添加标记和折叠内容。网站可能察觉布局变化。点击外链仍会正常访问对应网站。
+净读无需账号，不接入统计服务或远程推理接口。[扩展清单](../extension/manifest.json)申请 `storage` 和 `contextMenus` 权限，并列出可以运行内容脚本的 HTTPS 网站。脚本在这些页面读取信息流卡片、添加标记和折叠内容。网站可能察觉布局变化。点击外链仍会正常访问对应网站。
+
+在 X / Twitter 上选择「屏蔽这条帖子」时，净读在 `chrome.storage.local` 中保留最近 500 条帖子编号，或无编号卡片的本地指纹。指纹由作者、正文和去除查询参数的目标地址生成。单帖记录不保存原文或链接。可点击折叠条上的「撤销屏蔽」，或到设置中的「单条帖子」点击「全部撤销」。缺少可用标识的单帖只在当前页面内存中记录。
+
+其他右键操作会在同一本机存储中单独保存 X 专用规则。根据你的选择，规则会记录作者账号、选中文字（最多 64 字符）、外部域名，或用作相似样本的帖子正文（最多 600 字符，可能包含正文中的链接）。这些数据可能反映阅读兴趣。规则最多 300 条，其中相似样本最多 20 条，保留到主动移除为止。可在折叠条或设置中点击「撤销规则」。无痕窗口中新建的右键规则只在当前页面内存中生效。
 
 | 存储位置 | 内容 | 如何管理 |
 | --- | --- | --- |
