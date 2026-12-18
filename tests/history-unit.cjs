@@ -1,3 +1,4 @@
+require('../extension/i18n.js');
 const assert=require('node:assert/strict');
 for(const mod of ['engine','increment','discovery','reputation'])require('../extension/'+mod+'.js');
 const F=FeedSieve,R=F.rep;

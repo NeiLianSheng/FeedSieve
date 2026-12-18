@@ -1,8 +1,9 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>净读 · FeedSieve</title><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="popup.css"></head>
+<html lang="zh-CN" class="initializing"><head><meta charset="utf-8"><title>净读 · FeedSieve</title><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="popup.css"></head>
 <body>
 <header class="flex"><div class="brand grow"><img src="icons/mark.svg" alt="">净读 <span>FeedSieve</span></div>
 <button class="flex" id="discover" data-icon="heart">值得订阅</button>
+<label class="compact-language" data-icon="globe"><select id="language" aria-label="界面语言" title="界面语言"><option value="auto">跟随浏览器</option><option value="zh-CN" lang="zh-CN">简体中文</option><option value="en" lang="en">English</option></select></label>
 <button class="flex" id="settings" data-icon="tune" aria-label="打开设置" title="打开设置"></button></header>
 <main>
 <section id="hero">
@@ -19,5 +20,5 @@
 </main>
 <footer><button class="flex" id="perspectives" data-icon="people">信任视角<span id="peerCount" class="grow"></span></button></footer>
 <div id="toast" role="status" hidden></div>
-<script src="engine.js"></script><script src="ui.js"></script><script src="popup.js"></script>
+<script src="i18n.js"></script><script src="ui-en.js"></script><script src="engine.js"></script><script src="ui.js"></script><script src="popup.js"></script>
 </body></html>

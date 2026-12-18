@@ -185,7 +185,7 @@
       // Use the persistent estimate once, without adding live counts to it.
       // Current-page samples provide links; they are never extra historical votes.
       const row=s||{id:p.id,name:p.name,site:p.site,profile:history.profile,
-        reasons:['来自跨天档案，本次没有匹配的代表文章'],samples:[],history};
+        reasons:[FeedSieveI18n.t('来自跨天档案，本次没有匹配的代表文章')],samples:[],history};
       row.ready=history.ready && (!s || s.count/s.total>=.5);
       row.score=history.score;
       index.set(p.id,row);

@@ -1,4 +1,36 @@
 const F=FeedSieve;
+const {t}=FeedSieveI18n;
+// Capture only our static markup before inserting any user or site content.
+// Keep the original nodes so language switches preserve focus, input and event handlers.
+const localizePage=(()=>{
+  const bindings=[];
+  const walker=document.createTreeWalker(document.documentElement,NodeFilter.SHOW_TEXT);
+  while(walker.nextNode()){
+    const text=walker.currentNode, source=text.data, key=source.trim();
+    if(!/\p{Script=Han}/u.test(key) || text.parentElement.closest('option[lang]'))continue;
+    bindings.push(()=>{text.data=source.replace(key,()=>t(key));});
+  }
+  for(const el of document.querySelectorAll('[title],[placeholder],[aria-label]')){
+    for(const attr of ['title','placeholder','aria-label']){
+      const key=el.getAttribute(attr);
+      if(key)bindings.push(()=>el.setAttribute(attr,t(key)));
+    }
+  }
+  return preference=>{
+    const lang=FeedSieveI18n.set(preference);
+    const root=document.documentElement;
+    if(root.lang!==lang || root.classList.contains('initializing')){
+      root.lang=lang;
+      for(const apply of bindings)apply();
+      root.classList.remove('initializing');
+    }
+    const picker=document.getElementById('language');
+    picker.value=FeedSieveI18n.normalize(preference);
+    picker.onchange=async()=>{
+      if(!await save({language:picker.value}))picker.value=FeedSieveI18n.normalize(config.language);
+    };
+  };
+})();
 const $=id=>document.getElementById(id);
 const node=(tag,cls,value)=>{
   const el=document.createElement(tag);
@@ -55,14 +87,14 @@ async function save(patch,msg) {
     if(msg) toast(msg);
     return true;
   } catch {
-    toast('保存失败，请检查扩展存储空间');
+    toast(t('保存失败，请检查扩展存储空间'));
     return false;
   }
 }
 function drawRules(max=6) {
   $('rules').replaceChildren();
   for(const [key,[title,sub,i]] of Object.entries(F.rules).slice(0,max)){
-    $('rules').append(row(title,max===6?sub:'',i,config[key],v=>save({[key]:v})));
+    $('rules').append(row(t(title),max===6?t(sub):'',i,config[key],v=>save({[key]:v})));
   }
 }
 function tokens(key,limit=Infinity) {
@@ -71,7 +103,7 @@ function tokens(key,limit=Infinity) {
   for (const word of config[key].slice(-limit).reverse()){
     const b=node('button','chip',word+'  ×');
     b.type='button';
-    b.title='移除 '+word;
+    b.title=t('移除 {0}',word);
     b.onclick=async()=>{
       if(await save({[key]:config[key].filter(w=>w!==word)})) tokens(key,limit);
     };
@@ -85,8 +117,8 @@ function wireWords(key,limit) {
     const input=form.querySelector('input');
     const word=input.value.trim();
     if (!F.norm(word)) return;
-    if (config[key].some(w=>F.norm(w)===F.norm(word))) return toast('列表中已有这个词');
-    if(await save({[key]:[...config[key],word]},'已添加「'+word+'」')){
+    if (config[key].some(w=>F.norm(w)===F.norm(word))) return toast(t('列表中已有这个词'));
+    if(await save({[key]:[...config[key],word]},t('已添加「{0}」',word))){
       input.value='';
       tokens(key,limit);
     }

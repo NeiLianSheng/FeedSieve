@@ -1,10 +1,15 @@
 {
   "manifest_version": 3,
-  "name": "净读 · FeedSieve",
-  "description": "在 X 和 Substack 识别重复内容、发现值得订阅的作者与刊物。支持 Reddit、微博、知乎等社区过滤，全部在本机处理。",
-  "version": "1.4.0",
-  "background": {"service_worker":"semantic-worker.js","type":"module"},
-  "content_security_policy": {"extension_pages":"script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; connect-src 'self'"},
+  "name": "__MSG_extensionName__",
+  "description": "__MSG_extensionDescription__",
+  "version": "1.5.0",
+  "background": {
+    "service_worker": "semantic-worker.js",
+    "type": "module"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; connect-src 'self'"
+  },
   "minimum_chrome_version": "109",
   "permissions": [
     "storage"
@@ -16,7 +21,7 @@
     "128": "icons/128.png"
   },
   "action": {
-    "default_title": "净读 · 信息流过滤",
+    "default_title": "__MSG_actionTitle__",
     "default_popup": "popup.html"
   },
   "options_page": "options.html",
@@ -45,6 +50,7 @@
         "https://news.ycombinator.com/*"
       ],
       "js": [
+        "i18n.js",
         "engine.js",
         "increment.js",
         "discovery.js",
@@ -57,5 +63,6 @@
       ],
       "run_at": "document_idle"
     }
-  ]
+  ],
+  "default_locale": "en"
 }

@@ -2,6 +2,7 @@
   'use strict';
   const {adapter,key,defaults,evaluate}=FeedSieve;
   if (!adapter) return;
+  const {t}=FeedSieveI18n;
   const stream=key==='x'||key==='substack';
   // Reuse existing classification results. No embedding request is made for a profile.
   const cards=new WeakMap(), watching=new Set(), pending=new Map();
@@ -195,20 +196,20 @@
       button:hover{text-decoration:underline}
       @media(prefers-color-scheme:dark){section,p{background:#193631;color:#bad7cf}button,b{color:#82e0c4}}
       </style>
-      <section><b>净读</b><span></span><button type="button">查看理由</button><button type="button">展开</button></section><p hidden></p>`;
+      <section><b></b><span></span><button type="button"></button><button type="button"></button></section><p hidden></p>`;
     const [why,toggle]=root.querySelectorAll('button');
     const detail=root.querySelector('p'), label=root.querySelector('span');
     root.addEventListener('click',e=>e.stopPropagation());
     why.onclick=()=>{
       detail.hidden=!detail.hidden;
-      why.textContent=detail.hidden?'查看理由':'收起理由';
+      why.textContent=t(detail.hidden?'查看理由':'收起理由');
       why.setAttribute('aria-expanded',String(!detail.hidden));
     };
     toggle.onclick=()=>{
       row.open=!row.open;
       refresh();
     };
-    return {host,why,toggle,detail,label};
+    return {host,why,toggle,detail,label,brand:root.querySelector('b')};
   }
   function render(row,result) {
     const {el,item}=row;
@@ -229,28 +230,34 @@
     }
     hide(el,folded);
     hide(item.meta,folded);
-    v.label.textContent=[badge||reason,split?'视角有分歧':trail?trail.hops+' 级信任':note&&!badge?'信任视角':''].filter(Boolean).join(' · ');
+    v.label.textContent=[t(badge||reason),split?t('视角有分歧'):trail?t('{0} 级信任',trail.hops):note&&!badge?t('信任视角'):''].filter(Boolean).join(' · ');
+    if(v.host.lang!==FeedSieveI18n.language){
+      v.host.lang=FeedSieveI18n.language;
+      v.brand.textContent=t('净读');
+      v.why.textContent=t(v.detail.hidden?'查看理由':'收起理由');
+      v.why.setAttribute('aria-expanded',String(!v.detail.hidden));
+    }
     v.why.hidden=!note;
-    const detailKey=JSON.stringify([note,match?.id,match?.text,match?.author]);
+    const detailKey=JSON.stringify([v.host.lang,note,match?.id,match?.text,match?.author]);
     if(v.key!==detailKey){
       v.key=detailKey;
       v.detail.textContent=note;
       if(match){
         const excerpt=match.text.length>160?match.text.slice(0,160)+'…':match.text;
-        v.detail.append(document.createTextNode('\n对照 '+(match.publication||match.author||'另一条内容')+'　'+excerpt));
+        v.detail.append(document.createTextNode('\n'+t('对照 {0}　{1}',match.publication||match.author||t('另一条内容'),excerpt)));
         const compareUrl=key==='substack'?FeedSieve.discovery.safe(match.id,'substack'):/^\d+$/.test(match.id)?'https://x.com/i/status/'+match.id:'';
         if(compareUrl){
           const link=document.createElement('a');
           link.href=compareUrl;
           link.target='_blank';
           link.rel='noopener noreferrer';
-          link.textContent='打开对照原文 ↗';
+          link.textContent=t('打开对照原文 ↗');
           v.detail.append(document.createElement('br'),link);
         }
       }
     }
     v.toggle.hidden=!reason;
-    v.toggle.textContent=folded?'展开':'重新折叠';
+    v.toggle.textContent=t(folded?'展开':'重新折叠');
     v.toggle.setAttribute('aria-expanded',String(!folded));
     if (folded) stats.folded++;
     if (split) stats.split++;
@@ -359,9 +366,15 @@
     });
   }
   chrome.storage.local.get(defaults).then(next=>{
+    FeedSieveI18n.set(next.language);
     configure(next);
     chrome.storage.onChanged.addListener((changes,area)=>{
       if(area!=='local')return;
+      if(changes.language){
+        // Repaint existing rows without resetting the comparison history or vector cache.
+        FeedSieveI18n.set(changes.language.newValue);
+        schedule();
+      }
       if(changes.profilesEnabled||changes.interests){
         if(changes.profilesEnabled)settings.profilesEnabled=!!changes.profilesEnabled.newValue;
         if(changes.interests)settings.interests=changes.interests.newValue||[];
@@ -369,7 +382,7 @@
         if(!recording()){watching.clear();pending.clear();}
         else if(changes.profilesEnabled)for(const row of rows.values())watch(row);
       }
-      if(Object.keys(changes).some(k=>!['savedSources','interests','profilesEnabled','halfLife'].includes(k)))chrome.storage.local.get(defaults).then(configure);
+      if(Object.keys(changes).some(k=>!['language','savedSources','interests','profilesEnabled','halfLife'].includes(k)))chrome.storage.local.get(defaults).then(configure);
     });
     chrome.runtime.onMessage.addListener((msg,sender,respond)=>{
       if (msg.type==='stats') respond({...stats,key,modelStatus,cached:vectors.size});

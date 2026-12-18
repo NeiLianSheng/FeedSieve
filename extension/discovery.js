@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const F=FeedSieve;
+  const F=FeedSieve, {t}=FeedSieveI18n;
   const starters=[
     ['magazine.sebastianraschka.com','Ahead of AI','Sebastian Raschka','机器学习','追溯模型架构的技术来源，适合想从论文走到实现的读者。','how-us-and-chinese-llms-build-on','中美大模型如何借鉴彼此的设计'],
     ['www.interconnects.ai','Interconnects AI','Nathan Lambert','开源模型','从模型训练和评估看开源生态，帮助判断热门指标能说明什么。','can-you-trust-hugging-face-downloads','Hugging Face 下载量能衡量成功吗？'],
@@ -87,9 +87,9 @@
         (trusted?10/(Number.isFinite(depth)?depth:1):0)+(words.length?hits/n*25:0);
       g.count=n;
       g.ready=!!(n>=2 && n/g.total>=.5 && (hits||materials||updates||trusted));
-      g.reasons=[hits?hits+' 条命中兴趣':'',materials?materials+' 条含链接或研究线索':'',
-        updates?updates+' 条提供变化线索':'',Number.isFinite(depth)?depth+' 级信任':trusted?'个人保留':'',
-        g.duplicates?g.duplicates+' 条重复':'',g.blocked?g.blocked+' 条过滤':''].filter(Boolean);
+      g.reasons=[hits?t('{0} 条命中兴趣',hits):'',materials?t('{0} 条含链接或研究线索',materials):'',
+        updates?t('{0} 条提供变化线索',updates):'',Number.isFinite(depth)?t('{0} 级信任',depth):trusted?t('个人保留'):'',
+        g.duplicates?t('{0} 条重复',g.duplicates):'',g.blocked?t('{0} 条过滤',g.blocked):''].filter(Boolean);
       g.samples.sort((a,b)=>b.value-a.value);
       g.samples=g.samples.slice(0,2);
       list.push(g);

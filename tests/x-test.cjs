@@ -24,6 +24,8 @@ let ctx;
  ctx.on('page',p=>p.on('pageerror',err=>errors.push(err.message)));
  const ui=await ctx.newPage();
  await ui.goto(root+'options.html#increment');
+ await ui.selectOption('#language','zh-CN');
+ await ui.waitForSelector('html[lang="zh-CN"]:not(.initializing)');
  await ui.waitForSelector('#increment h1');
  const feed=await ctx.newPage();
  await feed.route('**/*',r=>r.fulfill({body:page,contentType:'text/html;charset=utf-8'}));

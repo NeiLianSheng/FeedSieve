@@ -1,3 +1,4 @@
+require('../extension/i18n.js');
 const assert=require('node:assert/strict');
 require('../extension/engine.js');
 const {evaluate,validateOpinions,defaults}=FeedSieve;

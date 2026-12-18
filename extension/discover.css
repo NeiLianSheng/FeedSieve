@@ -55,3 +55,13 @@ dialog .flex{justify-content:flex-end;gap:20px}
 #applyErase{background:#994634}
 @media(max-width:860px){.layout{grid-template-columns:1fr}#cover{background-size:44% auto}#cover p{max-width:75%}aside{display:grid;grid-template-columns:1fr 1fr;gap:12px}}
 @media(max-width:570px){body{padding:0 14px 40px}#cover{padding:22px;background-size:125px auto}#cover p{max-width:100%}#cover .flex{align-items:start;flex-direction:column}nav.flex{gap:0;justify-content:space-between}nav button{font-size:13px}.layout{gap:10px}aside{display:block}.panel{padding:17px}.avatar{display:none}article h2{font-size:16px}#counts{max-width:67%}}
+
+.language select{width:auto}
+#platform{width:auto}
+.visit,header.flex{flex-wrap:wrap}
+@media(max-width:570px){
+  .language i{display:none}
+  header .language{order:3}
+  #cover{background-size:100px auto}
+  #cover p{max-width:95%}
+}

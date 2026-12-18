@@ -1,3 +1,4 @@
+import './i18n.js';
 import './engine.js';
 import './increment.js';
 import './discovery.js';

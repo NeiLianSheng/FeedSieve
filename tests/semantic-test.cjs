@@ -24,6 +24,8 @@ let ctx;
  ctx.on('page',p=>p.on('pageerror',err=>errors.push(err.message)));
  const ui=await ctx.newPage();
  await ui.goto(root+'options.html#increment');
+ await ui.selectOption('#language','zh-CN');
+ await ui.waitForSelector('html[lang="zh-CN"]:not(.initializing)');
  await ui.waitForSelector('#increment h1');
  await ui.click('#cross');
  await ui.waitForFunction(()=>document.getElementById('compareStatus').textContent.includes('余弦'));

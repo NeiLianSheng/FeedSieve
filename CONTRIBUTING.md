@@ -4,7 +4,7 @@ Use the source checkout for development. The Chrome release ZIP omits developmen
 
 ## Local checks · 本地检查
 
-Use Node.js 22+ from the repository root. The first command is dependency-free. It verifies syntax, manifest resources, local documentation links and SHA-256 digests, then runs the rule, trust and reputation suites.
+Use Node.js 22+ from the repository root. The first command is dependency-free. It verifies syntax, manifest resources, local documentation links and SHA-256 digests, then runs the rule, trust, reputation and localization suites.
 
 ```sh
 npm test
@@ -28,6 +28,7 @@ npm run test:browser
 | `engine.js`, `increment.js` | Rules, trust paths and duplicate comparisons · 过滤、信任链与增量识别 |
 | `semantic-worker.js`, `local/` | Shared model and packaged runtime · 共享本地推理 |
 | `discovery.js`, `reputation.js`, `profile-store.mjs` | Ranking, decay and IndexedDB · 推荐、衰减和存储 |
+| `i18n.js`, `ui-en.js`, `_locales/` | Language selection, English messages and Chrome metadata · 语言选择、英文文案与扩展元数据 |
 | `popup.*`, `options.*`, `x-options.js`, `discover.*` | Extension UI · 弹窗、设置与推荐界面 |
 
 ## Optional model rebuild · 可选的模型重打包

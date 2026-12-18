@@ -18,7 +18,8 @@
     repeat: ['重复内容','当前列表中只保留首次出现的相同长文本','copy',false],
     short: ['灌水短评','只含“顶”“打卡”“沙发”等的短帖','bubble',false]
   };
-  const defaults = {enabled:true, muted:[], kept:[], opinions:[], peers:[], offSites:[],
+  const {t}=FeedSieveI18n;
+  const defaults = {language:'auto', enabled:true, muted:[], kept:[], opinions:[], peers:[], offSites:[],
     profilesEnabled:true,halfLife:14,
     xMode:'fold', xChain:true, xEdges:[], xSemantic:'balanced', savedSources:[], interests:[],
     ...Object.fromEntries(Object.entries(rules).map(([k,v])=>[k,v[3]]))};
@@ -39,7 +40,7 @@
       const text = norm(item.text);
       if (!c.enabled || item.protected || kept.some(w=>text.includes(w))) return '';
       const word = muted.find(w=>text.includes(w));
-      if (word) return '屏蔽词「'+word+'」';
+      if (word) return t('屏蔽词「{0}」',word);
       if (c.ad && item.ad) return rules.ad[0];
       for (const key of ['bait','spam','hype','short']) {
         if (c[key] && patterns[key].test(text)) return rules[key][0];
@@ -86,7 +87,7 @@
       const keep=own.some(o=>o.vote==='keep') || c.kept.some(w=>text.includes(norm(w)) && norm(w));
       const reason=item.protected || keep ? '' : own.length ? '个人屏蔽' : basic(item,seen);
       const split=new Set(hits.map(o=>o.vote)).size>1;
-      const note=hits.map(o=>(o.source || '我')+' · '+(o.vote==='keep'?'推荐':'少看')+' · '+o.reason).join('\n');
+      const note=hits.map(o=>(o.source || t('我'))+' · '+(t(o.vote==='keep'?'推荐':'少看'))+' · '+o.reason).join('\n');
       return {reason,note,split,pinned:!!(item.protected || keep)};
     };
   }

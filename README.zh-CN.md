@@ -4,18 +4,35 @@
 <p align="center"><strong>少一点噪音，多一点认知增量。</strong></p>
 <p align="center"><a href="README.md">English</a> · 简体中文 · <a href="docs/INSTALL.zh-CN.md">安装指南</a> · <a href="docs/PRIVACY.md">隐私说明</a> · <a href="LICENSE">MIT 协议</a></p>
 
-净读是一款运行在本机的 Chrome 扩展。它能折叠重复消息、标出值得留意的变化，并根据你看过的内容，推荐值得长期关注的 X 作者和 Substack 刊物。当前界面为简体中文。
+净读是一款运行在本机的 Chrome 扩展。它能折叠重复消息、标出值得留意的变化，并根据你看过的内容，推荐值得长期关注的 X 作者和 Substack 刊物。
+
+**[下载 FeedSieve v1.5.0 Chrome 安装包](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.5.0/FeedSieve-1.5.0-chrome.zip)** · [更新说明与校验文件](https://github.com/NeiLianSheng/FeedSieve/releases/tag/v1.5.0)
 
 **这条消息比上一条多说了什么？** 比如，你先看到一条新电脑续航提高 30% 的中文消息，又刷到它的英文转述。第三条把数字改成了 40%。净读可以折叠第二条，保留第三条并标出数字变化，方便你核对原文。
 
 <p align="center"><img src="docs/images/semantic-feed.png" width="550" alt="模拟 X 信息流中，重复译文已折叠，续航数字有变化的帖子仍然保留。"></p>
 
+## v1.5.0 新功能 · 中英文界面
+
+净读默认跟随 Chrome 的显示语言。中文环境使用简体中文，其他环境使用英文。点击弹窗右上角的**地球图标**，或在设置页和「值得订阅」中选择「界面语言」，即可手动切换。选择「跟随浏览器」可恢复自动选择。
+
+语言偏好保存在当前浏览器。已打开的网页会同步更新折叠提示和判断理由，保留比对历史。原帖、关键词和个人判断保持原文。本次升级没有新增权限。
+
+<details>
+<summary>查看中文设置页和语言选择器</summary>
+
+![净读过滤规则页面，左侧栏可选择界面语言](docs/images/settings-zh.png)
+
+</details>
+
 ## 一分钟上手
 
-1. 在 GitHub 选择 **Code → Download ZIP** 并解压，也可以直接克隆仓库。
+1. 将 `FeedSieve-1.5.0-chrome.zip` 完整解压到准备长期保留的文件夹，也可以直接克隆仓库。
 2. 用桌面版 Chrome 打开 `chrome://extensions/`，开启「开发者模式」。
 3. 点击「加载已解压的扩展程序」，选中直接包含 `manifest.json` 的 [`extension/`](extension/) 文件夹。请保留该目录。
 4. 刷新已经打开的页面。点击插件图标，进入「全部规则 → 内容增量 → 跨语言」，试试中英文转述示例。
+
+**从 v1.4.0 升级**时，将新版 `extension/` 中的内容复制到原安装目录，包含 `_locales/` 和 `local/`。在 Chrome 扩展管理页点击「重新加载」，再刷新网站标签页。保留原安装路径和已安装的扩展，以免丢失本地数据。
 
 无需构建、注册或 API 密钥。离线模型和运行时已随仓库提供，约占 130 MiB 磁盘空间。升级、节能设置和常见问题见[安装指南](docs/INSTALL.zh-CN.md)。
 

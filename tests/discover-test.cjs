@@ -17,6 +17,8 @@ let ctx;
  ctx.on('page',p=>p.on('pageerror',err=>errors.push(err.message)));
  const ui=await ctx.newPage();
  await ui.goto(root+'discover.html');
+ await ui.selectOption('#language','zh-CN');
+ await ui.waitForSelector('html[lang="zh-CN"]:not(.initializing)');
  await ui.waitForSelector('#list article');
  assert.equal(await ui.locator('#list article').count(),4);
  assert.match(await ui.locator('#archiveState').innerText(),/已开启/);

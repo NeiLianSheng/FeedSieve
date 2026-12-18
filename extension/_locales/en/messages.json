@@ -1,0 +1,11 @@
+{
+  "extensionName": {
+    "message": "FeedSieve"
+  },
+  "extensionDescription": {
+    "message": "Spot repeats, compare updates and discover sources on X and Substack. Runs locally in English or Simplified Chinese."
+  },
+  "actionTitle": {
+    "message": "FeedSieve · Feed filters"
+  }
+}

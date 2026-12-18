@@ -44,6 +44,8 @@ let ctx;
  await count(2);
  const settings=await ctx.newPage();
  await settings.goto(base+'options.html');
+ await settings.selectOption('#language','zh-CN');
+ await settings.waitForSelector('html[lang="zh-CN"]:not(.initializing)');
  await settings.waitForSelector('#rules label');
  await settings.screenshot({path:'test-results/settings.png'});
  const popup=await ctx.newPage();

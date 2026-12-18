@@ -32,3 +32,8 @@ input:not(.toggle),textarea,select{border:1px solid #d8e2dc;background:#fff;bord
 .chip{background:var(--pale);padding:5px 10px;border-radius:8px;font-size:13px;font-weight:500;overflow-wrap:anywhere;max-width:100%}
 #toast{position:fixed;z-index:10;bottom:18px;left:50%;transform:translateX(-50%);box-shadow:0 4px 24px #08292024;border-radius:10px;background:#163d36;color:#fff;font-size:13px;padding:10px 18px;width:max-content;max-width:90%;overflow-wrap:anywhere}
 [hidden]{display:none!important}
+
+.initializing body{visibility:hidden}
+:lang(en).brand span{display:none}
+.language{color:var(--green);font-size:13px}
+.language select{color:var(--ink);font-weight:500;padding:7px 9px;cursor:pointer}

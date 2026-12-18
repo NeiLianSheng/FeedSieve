@@ -30,6 +30,7 @@ def build():
     files += list(ROOT.glob("README*.md")) + [ROOT / "CONTRIBUTING.md"]
     files += [p for p in APP.iterdir() if p.is_file() and p.suffix in
               {".js", ".mjs", ".html", ".css", ".json"}]
+    files += list((APP / "_locales").glob("*/messages.json"))
     files += [p for p in (APP / "icons").iterdir() if p.suffix in {".svg", ".png"}]
     files += [APP / "local" / name for name in
               [*assets, "tokenizer.mjs", "NOTICE.txt", "Apache-2.0.txt",

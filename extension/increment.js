@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const F=FeedSieve;
+  const F=FeedSieve, {t}=FeedSieveI18n;
   const handle=value=>/^@?[a-z0-9_]{1,15}$/i.test(String(value||'').trim())?F.account(value):'';
   const topics=s=>s.split(/[,，]/).map(F.norm).filter(Boolean);
   const matches=(words,text)=>!words.length || words.some(w=>text.includes(w));
@@ -51,9 +51,9 @@
           visited.add(e.to);
           const route=[...path,e];
           if(e.to===target) {
-            const names=['我',...route.map(step=>label(step.to))].join(' → ');
+            const names=[t('我'),...route.map(step=>label(step.to))].join(' → ');
             return {hops:route.length, names, detail:names+'\n'+route.map(step=>
-              label(step.to)+' · '+(step.words.join(' / ') || '全部话题')+' · '+step.why).join('\n')};
+              label(step.to)+' · '+(step.words.join(' / ') || t('全部话题'))+' · '+step.why).join('\n')};
           }
           if(route.length<3) queue.push({id:e.to,path:route});
         }
@@ -136,7 +136,7 @@
     if(!duplicate && !changes.length) changes.push('补充或改写');
     return {similarity,duplicate,changes:[...new Set(changes)]};
   }
-  const describe=item=>item.publication || (handle(item.author)?'@'+handle(item.author):'另一条内容');
+  const describe=item=>item.publication || (handle(item.author)?'@'+handle(item.author):t('另一条内容'));
   function difference(r,ref) {
     const a=r.f, b=ref.f;
     const lines=[];
@@ -144,17 +144,17 @@
       const prior=b.nums.split('|').filter(Boolean), now=a.nums.split('|').filter(Boolean);
       const added=now.filter(v=>!prior.includes(v));
       const removed=prior.filter(v=>!now.includes(v));
-      if(added.length&&!removed.length) lines.push('新增数字　'+added.join('、').slice(0,65));
-      else lines.push('数字对照　'+(prior.join('、')||'无').slice(0,55)+' → '+(now.join('、')||'无').slice(0,55));
+      if(added.length&&!removed.length) lines.push(t('新增数字　')+added.join(t('、')).slice(0,65));
+      else lines.push(t('数字对照　')+(prior.join(t('、'))||t('无')).slice(0,55)+' → '+(now.join(t('、'))||t('无')).slice(0,55));
     }
     if(a.links!==b.links && a.links) {
       const other=new Set(b.links.split('\n'));
       const url=a.links.split('\n').find(link=>!other.has(link));
-      if(url) lines.push('不同链接　'+url.slice(0,95));
+      if(url) lines.push(t('不同链接　')+url.slice(0,95));
     }
     const clauses=r.item.text.split(/[。！？\n]|[.!?]\s+/).map(s=>s.trim()).filter(Boolean);
     const extra=clauses.find(s=>s.length>3 && !b.core.includes(simplify(F.norm(s))));
-    if(extra && clauses.length>1) lines.push('差异片段　'+extra.slice(0,90));
+    if(extra && clauses.length>1) lines.push(t('差异片段　')+extra.slice(0,90));
     return lines.join('\n');
   }
   const join=(...lines)=>lines.filter(Boolean).join('\n');
@@ -298,7 +298,7 @@
         winner.change=base.change;
         for(const r of list) {
           if(r===winner || r.index<0 || r.result.pinned) continue;
-          const why=winner.rank>r.rank?'优先保留信任路径更短的来源':'优先保留先出现的版本';
+          const why=t(winner.rank>r.rank?'优先保留信任路径更短的来源。':'优先保留先出现的版本。');
           r.result.match=winner.item;
           r.result.kind='repeat';
           const semantic=r.f.core!==winner.f.core;
@@ -311,8 +311,8 @@
           r.result.semantic=semantic;
           r.result.badge=semantic?'语义重复':'相似转述';
           if(mode==='fold') r.result.reason=r.result.badge;
-          const explanation=semantic?'本地向量相似度 '+score.toFixed(3)+'，达到阈值 '+threshold.toFixed(2)+'。':'去掉转发套话、统一常见发布措辞后正文相同。';
-          r.result.note=join(explanation+why+'。',winner.result.trail?.names,r.result.note);
+          const explanation=semantic?t('本地向量相似度 {0}，达到阈值 {1}。',score.toFixed(3),threshold.toFixed(2)):t('去掉转发套话、统一常见发布措辞后正文相同。');
+          r.result.note=join(explanation+why,winner.result.trail?.names,r.result.note);
         }
       }
       for(const r of current) {
@@ -322,8 +322,8 @@
         r.result.kind=cmp.semantic && !cmp.guard?'related':'change';
         r.result.badge=cmp.changes[0];
         r.result.match=ref.item;
-        const comment=cmp.semantic?'本地向量相似度 '+cmp.similarity.toFixed(3)+'。'+(cmp.guard?cmp.guard+'，保留两条。':'未达到折叠阈值，保留两条。'):
-          '与 '+describe(ref.item)+' 的文字有重合。保留原因为'+cmp.changes.join('、')+'。';
+        const comment=cmp.semantic?t('本地向量相似度 {0}。',cmp.similarity.toFixed(3))+(cmp.guard?t('{0}，保留两条。',t(cmp.guard)):t('未达到折叠阈值，保留两条。')):
+          t('与 {0} 的文字有重合。保留原因为{1}。',describe(ref.item),cmp.changes.map(key=>t(key)).join(t('、')));
         r.result.note=join(comment,difference(r,ref),r.result.note);
       }
       return current.map(r=>r.result);

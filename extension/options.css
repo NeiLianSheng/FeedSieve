@@ -85,3 +85,22 @@ aside{grid-column:1/-1;display:flex;align-items:center;justify-content:space-bet
 .layout{display:block;padding:16px}aside{display:block;margin-bottom:20px}nav{margin-top:15px}nav a{font-size:13px;padding:10px;gap:5px!important}.right{margin-top:18px;position:static}
 .power{background-size:cover}
 }
+
+aside label.language{margin:24px 8px 0}
+.privacy{margin-top:28px}
+:lang(en) nav a{gap:9px!important;padding-inline:12px}
+:lang(en) .examples{flex-wrap:wrap}
+:lang(en) #compareLab .examples{display:grid;grid-template-columns:1fr 1fr}
+:lang(en) #compareLab .examples button{background:var(--pale);padding:5px;border-radius:6px}
+@media(max-width:975px){
+  aside{flex-wrap:wrap;gap:12px}
+  aside label.language{margin:0;display:flex;align-items:center;gap:10px}
+  aside label.language select{width:auto;margin:0}
+  nav{order:3;width:100%;flex-wrap:wrap}
+}
+@media(max-width:710px){
+  aside{display:flex}
+  nav{margin:0}
+  .pair,.edgePair{grid-template-columns:minmax(0,1fr)}
+  .edgePair span{display:none}
+}

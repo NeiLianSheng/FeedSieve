@@ -33,3 +33,12 @@ footer button{width:100%;font-size:13px;padding:14px 21px}
 body:has(#xPanel:not([hidden])) header{padding:11px 19px}
 body:has(#xPanel:not([hidden])) .heading{margin:11px 2px 7px}
 body:has(#xPanel:not([hidden])) footer{margin-top:10px}
+
+.compact-language{display:grid;place-items:center;position:relative;width:32px;height:36px;color:var(--green);border-radius:10px}
+.compact-language select{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer}
+.compact-language:hover{background:var(--pale)}
+.compact-language:focus-within{outline:3px solid #79c8b5}
+header.flex{gap:6px}
+#xSettings{gap:5px}
+#xStats{flex:1}
+:lang(en) #xStats{font-size:11px}
