@@ -1,0 +1,85 @@
+// Structural fixtures only. No logged-in data, live requests or persistent profiles.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict'),path=require('node:path');
+const dir=path.resolve('extension');
+const layouts={
+  'www.zhihu.com':`
+    <div class="TopstoryItem TopstoryItem--advertCard"><div class="Pc-feedAd-container">广告</div></div>
+    <div class="TopstoryItem TopstoryItem--advertCard"><div class="Pc-feedAd-new">广告</div></div>
+    <div class="TopstoryItem"><h2 class="ContentItem-title">关于广告的讨论</h2></div>`,
+  'tieba.baidu.com':`
+    <div class="frs-feed-list"><div class="feed-list-container">
+      <div class="thread-card"><div class="thread-card-wrapper">
+        <a class="thread-content-link" href="/p/42"><span class="head-name">sample</span>
+        <div class="thread-title">浏览器提问</div><div class="thread-content">扫码进群</div></a>
+        <a class="action-link-bg" href="/p/42">回复</a></div></div>
+      <div class="thread-card">推荐模块</div>
+      <div class="feed-ad-container frs"><div class="ad-card">
+        <div class="ad-info">广告</div><div class="ad-description">Sponsored unit</div>
+      </div></div>
+      <div class="feed-ad-container frs"></div>
+    </div></div>`,
+  'substack.com':`
+    <main>
+      <div role="article"><a class="postAttachment-v" href="https://fixture.substack.com/p/alpha?foo=1">
+        <div class="previewCardContent-x"><div class="weight-semibold-x clamp-a">Performance results</div>
+        <div class="weight-regular-z clamp-a">A new benchmark of storage latency</div></div></a></div>
+      <div role="article"><a class="postAttachment-v" href="https://fixture.substack.com/p/video">
+        <video></video><div>扫码进群</div><div class="weight-medium-x clamp-b">Video on testing</div></a></div>
+      <div role="article" id="note"><a href="/@writer/note/c-42">time</a>
+        <div class="ProseMirror FeedProseMirror"><p>评论领资料</p></div>
+        <a class="postAttachment-v" href="https://other.substack.com/p/ignored">quoted</a></div>
+      <div role="article"><a href="/@reader/note/c-43">time</a>
+        <div class="ProseMirror FeedProseMirror"><p>Original writing on design</p></div>
+        <a class="postAttachment-x" href="https://other.substack.com/p/quoted">扫码进群</a></div>
+      <div role="article"><a href="/@writer">Suggested authors</a></div>
+      <div contenteditable="true"><div role="article"><a href="/@writer/note/c-44">time</a>
+        <div class="FeedProseMirror">扫码进群</div></div></div>
+    </main>`
+};
+let ctx;
+(async()=>{
+  ctx=await chromium.launchPersistentContext('',{headless:true,channel:'chromium',
+    args:['--disable-extensions-except='+dir,'--load-extension='+dir]});
+  const ui=ctx.pages()[0];
+  await ui.goto('chrome://extensions/');
+  const id=await ui.locator('extensions-item').filter({hasText:'FeedSieve'}).getAttribute('id');
+  await ui.goto('chrome-extension://'+id+'/options.html');
+  await ui.evaluate(()=>chrome.storage.local.set({profilesEnabled:false,xSemantic:'off'}));
+  const p=await ctx.newPage();
+  await p.route('**/*',r=>r.fulfill({contentType:'text/html;charset=utf-8',
+    body:'<!doctype html><body>'+layouts[new URL(r.request().url()).hostname]}));
+  const msg=type=>ui.evaluate(async type=>{
+    const [t]=await chrome.tabs.query({active:true,currentWindow:true});
+    return chrome.tabs.sendMessage(t.id,{type});
+  },type);
+  const check=async (site,total,folded)=>{
+    const stats=await msg('stats');
+    const observed=[stats.key,stats.total,stats.folded,await p.locator('[data-feedsieve-folded]').count()];
+    console.log('layout',...observed);
+    assert.deepEqual(observed,[site,total,folded,folded]);
+  };
+  const go=async url=>{await p.goto('https://'+url);await p.bringToFront();await p.waitForSelector('[data-feedsieve-folded]',{state:'attached',timeout:3000})};
+  await go('www.zhihu.com/');
+  await check('zhihu',3,2);
+  await go('tieba.baidu.com/f?kw=chrome');
+  await check('tieba',2,2);
+  assert.deepEqual((await msg('authors')).names,['sample']);
+  await p.locator('.thread-content').evaluate(el=>el.textContent='普通问题');
+  await p.locator('.thread-card').first().waitFor({state:'visible',timeout:3000});
+  await check('tieba',2,1);
+  await p.locator('.ad-info').evaluate(el=>el.textContent='关于广告的讨论');
+  await p.waitForSelector('[data-feedsieve-folded]',{state:'detached',timeout:3000});
+  await check('tieba',2,0);
+  await go('substack.com/home');
+  await check('substack',4,1);
+  assert.equal(await p.locator('#note').isVisible(),false);
+  const {samples}=await msg('recommendations');
+  assert.equal(samples.length,4);
+  assert.equal(samples[0].href,'https://fixture.substack.com/p/alpha');
+  assert.equal(samples[0].text,'Performance results A new benchmark of storage latency');
+  assert.equal(samples[1].text,'Video on testing');
+  assert.equal(samples[3].text,'Original writing on design');
+  assert.equal(samples[3].source,'substack:@reader');
+  console.log('PASS current layouts, virtual card reuse, counts, note attribution and video controls');
+})().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>await ctx?.close());

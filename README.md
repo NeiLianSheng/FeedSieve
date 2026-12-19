@@ -6,15 +6,23 @@
 
 FeedSieve is a Chrome extension that groups repeated posts, flags meaningful changes, and helps you decide whom to follow on X and Substack. It runs locally, including the multilingual model.
 
-**[Download FeedSieve v1.7.1 for Chrome](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.7.1/FeedSieve-1.7.1-chrome.zip)** · [Release notes](https://github.com/NeiLianSheng/FeedSieve/releases/tag/v1.7.1) · [SHA-256 checksums](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.7.1/FeedSieve-1.7.1-SHA256SUMS.txt)
+**[Download FeedSieve v1.7.2 for Chrome](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.7.2/FeedSieve-1.7.2-chrome.zip)** · [Release notes](https://github.com/NeiLianSheng/FeedSieve/releases/tag/v1.7.2) · [SHA-256 checksums](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.7.2/FeedSieve-1.7.2-SHA256SUMS.txt)
 
 **What changed since I last read this?** Imagine a laptop launch appears in your feed in two languages. Both posts claim 30% longer battery life. A third reports 40%. FeedSieve can fold the translation and leave the changed number visible for review.
 
 <p align="center"><img src="docs/images/semantic-feed.png" width="550" alt="Simulated X feed. Repeated translations are folded and a changed battery-life figure remains visible."></p>
 
-## Fixed in v1.7.1 · Live popup counts
+## What’s new in v1.7.2
 
-The popup could show zero even when the feed had folded posts. It now updates as posts load, disappear, expand or collapse. You can keep typing a muted word while the numbers change.
+- **Substack** now matches muted words in newer article previews, video titles and Notes. When a Note links to an article, FeedSieve keeps the Note’s own text and author separate from the preview.
+- **Zhihu** filters additional sponsored cards in the home feed. A discussion that mentions ads stays visible unless it matches another rule.
+- **Baidu Tieba** recognizes threads and standalone ads in the redesigned list. It checks each card again when the site reuses it as you scroll.
+
+This update keeps the same permissions, site access and local storage fields as v1.7.1.
+
+## How to read the popup count
+
+The popup updates as posts load, disappear, expand or collapse. You can keep typing a muted word while the numbers change.
 
 **2 collapsed out of 16** means two of the 16 posts currently loaded on the page are folded. A manually hidden post and a keyword match each count once. Expanding either one drops the count to one. As you scroll, sites such as X may remove older posts, so both numbers can go down.
 
@@ -25,7 +33,7 @@ The popup could show zero even when the feed had folded posts. It now updates as
 
 </details>
 
-The popup subscribes to changes only while open. This patch adds no permissions or storage fields compared with v1.7.0.
+The popup subscribes to changes only while open.
 
 ## Right-click filters on X
 
@@ -60,7 +68,7 @@ Your choice stays in this browser. Feed labels and explanations update in open t
 
 ## Try it in a minute
 
-1. Extract `FeedSieve-1.7.1-chrome.zip` to a permanent folder, or use the source directory.
+1. Extract `FeedSieve-1.7.2-chrome.zip` to a permanent folder, or use the source directory.
 2. Open `chrome://extensions/` in desktop Chrome and enable **Developer mode**.
 3. Click **Load unpacked** and select [`extension/`](extension/), the folder containing `manifest.json`. Keep it in place.
 4. Refresh open tabs. In the extension popup, go to **All rules** → **What’s new** → **Cross-language** to [compare two sample posts](docs/images/compare-en.png).
