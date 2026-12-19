@@ -31,7 +31,17 @@
 </div>
 <h2>右键屏蔽</h2>
 <div class="panel padded">
-<p>在 X 帖子上右击，打开净读菜单。选中文字可屏蔽关键词，右击外链可屏蔽域名。这些规则只在 X 生效。</p>
+<p>右击帖子打开净读菜单。规则按平台或域名保存。「屏蔽相似内容」可用本地模型匹配不同措辞和译文。</p>
+<label>平台<select id="ruleSite"></select></label>
+<details id="igImport" hidden>
+<summary>导入 Instagram 过滤规则</summary>
+<small>仅转换推荐标签、赞助标签和广告跳转链接。不会执行脚本、样式或网络规则。导入后独立生效，可逐条撤销。</small>
+<div class="flex examples"><button type="button" id="igExample">试用推荐帖规则</button><button type="button" id="igLoad">打开 TXT 文件</button></div>
+<input id="igFile" type="file" accept=".txt,text/plain" hidden>
+<label>粘贴规则，每行一条<textarea id="igText" rows="4" maxlength="1048576" spellcheck="false"></textarea></label>
+<p id="igInfo" role="status"></p>
+<button type="button" id="igApply" class="action" disabled>导入并启用</button>
+</details>
 <div id="xRules"></div>
 <hr>
 <h3>单条帖子</h3>
@@ -40,7 +50,7 @@
 </section>
 <section id="increment" hidden>
 <h1>内容增量</h1>
-<p class="sub">用于 X / Twitter 和 Substack 的列表。按页面显示的文字比较，不读取付费墙后的内容。</p>
+<p class="sub">所有网站均可学习屏蔽偏好。X 和 Substack 还会比较列表中的重复转述。</p>
 <div class="panel padded">
 <h3>遇到相似转述时</h3>
 <div id="modes" class="flex" aria-label="增量识别模式">
@@ -53,6 +63,13 @@
 <button data-speed="balanced">均衡</button><button data-speed="eco">节能</button><button data-speed="off">仅文字规则</button>
 </div>
 <small id="semHelp"></small>
+<hr>
+<h3>主动学习</h3>
+<div class="flex"><span class="grow">学习手动屏蔽的帖子</span><div class="flex" id="learnManual"></div></div>
+<small>每个平台或域名在本机保存最近 12 条有效样本的向量和特征指纹。撤销单帖屏蔽会删除对应样本。</small>
+<div class="flex"><span class="grow">学习屏蔽词和广告命中的帖子</span><div class="flex" id="learnRules"></div></div>
+<small>仅在当前页面临时参考最多 12 条直接命中的帖子。模型推断的结果不会成为新样本。</small>
+<small>关闭学习会暂停使用对应样本。选择「仅标注」可预览识别结果。「屏蔽相似内容」是独立的右键规则。</small>
 <hr>
 <div class="flex"><h3 class="grow">多级信任链 · X 与 Substack</h3><div class="flex" id="chainSwitch"></div></div>
 <small>内容相同时，优先展示信任路径较短的作者。最多沿用三层推荐，每一层都要匹配当前话题。信任链不会放过广告或取消个人屏蔽。</small>
@@ -78,7 +95,7 @@
 <form id="opinion">
 <label id="quick" hidden>从当前页选择作者<select id="authors"><option value="">选择后自动填入网站和作者</option></select></label>
 <div class="pair"><label>网站<select id="network"></select></label><label>作者<input id="author" maxlength="80" placeholder="例如 @alice" required></label></div>
-<small>X 和 Reddit 填账号，Substack 刊物填完整域名，Notes 填 @用户名，其他站点填页面显示的作者名。</small>
+<small>X、Instagram 和 Reddit 填账号，Substack 刊物填完整域名，Notes 填 @用户名，其他站点填页面显示的作者名。</small>
 <label>话题词<input id="topics" maxlength="160" placeholder="如 PostgreSQL，数据库。留空适用于所有话题"></label>
 <div class="pair"><label>我的判断<select id="vote"><option value="keep">优先保留</option><option value="mute">折叠内容</option></select></label><label>理由<input id="reason" maxlength="100" placeholder="如，有一手测试数据" required></label></div>
 <button class="action">添加判断</button>
@@ -101,7 +118,30 @@
 </section>
 <section id="sites" hidden>
 <h1>适用网站</h1><p class="sub">按网站单独开关。首次加载扩展后，请刷新已打开的网页。</p>
+<div class="heading flex"><h2 class="grow">自定义网站</h2><button type="button" class="action flex" data-icon="plus" id="addSite">添加网站</button></div>
+<div class="panel" id="customSites"></div>
+<small class="siteHint">自定义开关优先于「其他网站」。全局暂停时，所有网站都会停用。</small>
+<dialog id="siteEditor" aria-labelledby="siteTitle">
+<form id="siteForm">
+<h2 id="siteTitle"></h2>
+<label>网址或域名<input id="siteAddress" required maxlength="2048" autocomplete="off" placeholder="https://example.com/feed"></label>
+<small id="hostHint">只保存完整域名，适用于该域名下的所有页面。子域名需单独添加。</small>
+<label>显示名称（选填）<input id="siteName" maxlength="48" autocomplete="off" placeholder="例如，我的技术论坛"></label>
+<label>本站屏蔽词（选填）<textarea id="siteWords" rows="4" maxlength="6600" placeholder="每行一个，仅在本站生效"></textarea></label>
+<small>最多 100 个词，每个不超过 64 个字符。保留词优先。修改域名时，右键规则留在原域名。</small>
+<p id="siteError" role="alert"></p>
+<div class="flex"><button type="button" id="cancelSite">取消</button><button class="action" id="saveSite">保存网站</button></div>
+</form>
+</dialog>
+<h2>内置网站</h2>
 <div id="networks" class="panel"></div>
+<h2>AdGuard 规则</h2>
+<div class="panel" id="agPanel">
+<div id="agSwitch"></div>
+<small id="agState" role="status"></small>
+<div class="flex examples"><button id="agUpdate">立即更新</button><button id="agRemove" class="remove">移除 AdGuard</button><button id="agRestore" hidden>重新启用 AdGuard</button></div>
+<small>每天从 GitHub 同步 AdGuard 基础规则，按全站和域名匹配广告元素。关闭更新后继续使用缓存。移除后停止更新并清空缓存，不影响个人规则。</small>
+</div>
 </section>
 </main>
 <div class="right">
@@ -130,5 +170,5 @@
 </div>
 </div>
 <div id="toast" role="status" hidden></div>
-<script src="i18n.js"></script><script src="ui-en.js"></script><script src="engine.js"></script><script src="increment.js"></script><script src="x-blocks.js"></script><script src="ui.js"></script><script src="x-options.js"></script><script src="options.js"></script>
+<script src="i18n.js"></script><script src="ui-en.js"></script><script src="engine.js"></script><script src="increment.js"></script><script src="discovery.js"></script><script src="x-blocks.js"></script><script src="ui.js"></script><script src="x-options.js"></script><script src="ad-rules.js"></script><script src="options.js"></script>
 </body></html>

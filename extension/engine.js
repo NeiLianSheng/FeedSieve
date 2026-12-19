@@ -2,13 +2,15 @@
   'use strict';
   const sites = {
     x: ['X / Twitter','时间线、搜索及帖子回复'],
+    instagram: ['Instagram','首页帖子、图片和 Reels 短视频'],
     substack: ['Substack','文章列表、刊物归档和 Notes'],
     reddit: ['Reddit','新版和旧版的帖子列表'],
     weibo: ['微博','桌面版信息流'],
     zhihu: ['知乎','推荐、关注与热榜'],
     tieba: ['百度贴吧','吧内主题列表'],
     v2ex: ['V2EX','首页、节点列表与主题回复'],
-    hn: ['Hacker News','新闻列表']
+    hn: ['Hacker News','新闻列表'],
+    web: ['其他网站','右键屏蔽，按网站单独保存规则']
   };
   const rules = {
     ad: ['推广广告','识别平台标注的广告和赞助帖','megaphone',true],
@@ -19,8 +21,8 @@
     short: ['灌水短评','只含“顶”“打卡”“沙发”等的短帖','bubble',false]
   };
   const {t}=FeedSieveI18n;
-  const defaults = {language:'auto', enabled:true, muted:[], kept:[], opinions:[], peers:[], offSites:[],
-    profilesEnabled:true,halfLife:14,
+  const defaults = {language:'auto', enabled:true, muted:[], kept:[], opinions:[], peers:[], offSites:[],customSites:[],
+    profilesEnabled:true,halfLife:14,learnManual:true,learnRules:true,
     xMode:'fold', xChain:true, xEdges:[], xSemantic:'balanced', savedSources:[], interests:[],
     ...Object.fromEntries(Object.entries(rules).map(([k,v])=>[k,v[3]]))};
   const patterns = {
@@ -36,12 +38,12 @@
     const c = {...defaults,...config};
     const list = k=>c[k].map(norm).filter(Boolean);
     const muted = list('muted'), kept = list('kept');
-    return (item, seen = new Set())=>{
+    return (item, seen = new Set(), source)=>{
       const text = norm(item.text);
       if (!c.enabled || item.protected || kept.some(w=>text.includes(w))) return '';
       const word = muted.find(w=>text.includes(w));
-      if (word) return t('屏蔽词「{0}」',word);
-      if (c.ad && item.ad) return rules.ad[0];
+      if (word) {if(source)source.seed='keyword';return t('屏蔽词「{0}」',word);}
+      if (c.ad && item.ad) {if(source)source.seed='ad';return rules.ad[0];}
       for (const key of ['bait','spam','hype','short']) {
         if (c[key] && patterns[key].test(text)) return rules[key][0];
       }
@@ -80,17 +82,33 @@
     for (const p of c.peers) if (p.enabled) add(p.list,p.name);
     return (item,seen)=>{
       if (!c.enabled || c.offSites.includes(site)) return {reason:'',note:''};
-      if(site==='x' && c.hiddenPosts?.has(item.token))return {reason:'已手动屏蔽',manual:true,note:''};
+      if(c.hiddenPosts?.has(item.token))return {reason:'已手动屏蔽',manual:true,note:''};
       const text=norm(item.text);
       const hits=(index.get(account(item.author)) || []).filter(o=>
         (!o.source || Date.now()-o.date < lifetime) && (!o.words.length || o.words.some(w=>text.includes(w))));
       const own=hits.filter(o=>!o.source);
       const keep=own.some(o=>o.vote==='keep') || c.kept.some(w=>text.includes(norm(w)) && norm(w));
-      const reason=item.protected || keep ? '' : own.length ? '个人屏蔽' : basic(item,seen);
+      const source={};
+      const reason=item.protected || keep ? '' : own.length ? '个人屏蔽' : basic(item,seen,source);
       const split=new Set(hits.map(o=>o.vote)).size>1;
       const note=hits.map(o=>(o.source || t('我'))+' · '+(t(o.vote==='keep'?'推荐':'少看'))+' · '+o.reason).join('\n');
-      return {reason,note,split,pinned:!!(item.protected || keep)};
+      return {...source,reason,note,split,pinned:!!(item.protected || keep)};
     };
   }
-  globalThis.FeedSieve = {sites,rules,defaults,norm,account,compile,evaluate,validateOpinions,lifetime};
+  function webSettings(config,host){
+    const site=config.customSites.find(s=>s.host===host);
+    return {enabled:site?site.enabled:!config.offSites.includes('web'),words:site?.words||[]};
+  }
+  function webJudge(config,host,hiddenPosts){
+    const {words}=webSettings(config,host);
+    const muted=words.map(norm).filter(Boolean),keep=config.kept.map(norm).filter(Boolean);
+    return item=>{
+      if(hiddenPosts?.has(item.token))return {reason:'已手动屏蔽',manual:true,note:''};
+      const text=norm(item.text);
+      if(keep.some(w=>text.includes(w)))return {pinned:true};
+      const hit=muted.find(w=>text.includes(w));
+      return hit?{reason:t('屏蔽词「{0}」',hit),seed:'keyword'}:{};
+    };
+  }
+  globalThis.FeedSieve = {sites,rules,defaults,norm,account,compile,evaluate,validateOpinions,lifetime,webSettings,webJudge};
 })();

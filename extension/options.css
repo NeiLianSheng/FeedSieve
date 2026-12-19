@@ -46,6 +46,18 @@ label input,label select,textarea{display:block;font-weight:400;margin-top:6px;r
 .entry small{margin-top:4px;font-size:12px}
 .entry button,.remove{font-size:12px;white-space:nowrap;color:#99614b}
 .empty{padding:19px 0;text-align:center}
+#customSites .row{cursor:default;gap:12px;overflow-wrap:anywhere}
+#customSites button{font-size:13px;flex:none}
+#sites .action{font-size:13px}
+.siteHint,#hostHint,#siteForm label+small{margin-top:7px;font-size:12px}
+#siteForm .flex{justify-content:flex-end;gap:20px;margin-top:20px}
+#siteError{color:#a43a2b;font-size:13px;margin-top:8px}
+#igImport{margin-top:15px}
+#igImport small,#igInfo{margin:10px 0;font-size:13px}
+#igApply:disabled{opacity:.5;cursor:default}
+#agPanel{padding-bottom:18px}
+#agPanel button:disabled{opacity:.6;cursor:default}
+#agState{margin-top:8px}
 #peers>.panel{margin-top:12px}
 details{padding-bottom:14px}
 summary{cursor:pointer;color:var(--green);font-size:13px}

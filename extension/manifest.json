@@ -2,18 +2,19 @@
   "manifest_version": 3,
   "name": "__MSG_extensionName__",
   "description": "__MSG_extensionDescription__",
-  "version": "1.7.2",
+  "version": "1.8.0",
   "background": {
     "service_worker": "semantic-worker.js",
     "type": "module"
   },
   "content_security_policy": {
-    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; connect-src 'self'"
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; connect-src 'self' https://raw.githubusercontent.com/AdguardTeam/AdguardFilters/master/BaseFilter/sections/specific.txt https://raw.githubusercontent.com/AdguardTeam/AdguardFilters/master/BaseFilter/sections/general_elemhide.txt"
   },
   "minimum_chrome_version": "109",
   "permissions": [
     "storage",
-    "contextMenus"
+    "contextMenus",
+    "alarms"
   ],
   "icons": {
     "16": "icons/16.png",
@@ -28,28 +29,7 @@
   "options_page": "options.html",
   "content_scripts": [
     {
-      "matches": [
-        "https://*.substack.com/*",
-        "https://magazine.sebastianraschka.com/*",
-        "https://www.interconnects.ai/*",
-        "https://www.oneusefulthing.org/*",
-        "https://newsletter.pragmaticengineer.com/*",
-        "https://x.com/*",
-        "https://www.x.com/*",
-        "https://twitter.com/*",
-        "https://www.twitter.com/*",
-        "https://mobile.twitter.com/*",
-        "https://reddit.com/*",
-        "https://www.reddit.com/*",
-        "https://old.reddit.com/*",
-        "https://weibo.com/*",
-        "https://www.weibo.com/*",
-        "https://www.zhihu.com/*",
-        "https://tieba.baidu.com/*",
-        "https://v2ex.com/*",
-        "https://www.v2ex.com/*",
-        "https://news.ycombinator.com/*"
-      ],
+      "matches": ["https://*/*", "http://*/*"],
       "js": [
         "i18n.js",
         "engine.js",
@@ -58,6 +38,7 @@
         "reputation.js",
         "x-blocks.js",
         "sites.js",
+        "ad-rules.js",
         "content.js"
       ],
       "css": [

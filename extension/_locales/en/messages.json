@@ -3,7 +3,7 @@
     "message": "FeedSieve"
   },
   "extensionDescription": {
-    "message": "Spot repeats, compare updates and discover sources on X and Substack. Runs locally in English or Simplified Chinese."
+    "message": "Right-click to hide posts on the web. Spot repeats and discover authors on X and Substack. All filtering runs locally."
   },
   "actionTitle": {
     "message": "FeedSieve · Feed filters"

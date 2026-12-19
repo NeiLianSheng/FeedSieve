@@ -1,10 +1,12 @@
 # FeedSieve Privacy Policy · 净读隐私政策
 
-Effective 2026-12-18 · 生效日期 2026 年 12 月 18 日
+FeedSieve v1.8.0 · 2026-12-19
 
 [English overview](../README.md) · [中文主页](../README.zh-CN.md)
 
 ## English
+
+To adapt to layout changes on X, Instagram and Substack Notes, FeedSieve compares post identifiers and the arrangement of elements within cards in the current page. These structural comparisons run in memory. FeedSieve does not save layout templates, upload page structures or retrain model weights.
 
 This policy covers the FeedSieve Chrome extension maintained by [NeiLianSheng](https://github.com/NeiLianSheng/FeedSieve). **FeedSieve processes feed content on your device. The extension sends no reading data to the developer, advertisers, model providers or other third parties.**
 
@@ -14,16 +16,24 @@ On supported pages FeedSieve examines the page address, post text, titles, usern
 
 On X and Substack, FeedSieve uses visibility and time on screen to decide which items or folded notices to count in local source profiles. A visible sample may be counted after about 1.2 seconds. The comparison model, vocabulary and executable code ship with the extension. The model also processes comparison text you enter manually. Your preferences and samples help rank sources on this device.
 
-FeedSieve runs without an account, analytics service or remote inference endpoint. The [manifest](../extension/manifest.json) requests `storage` and `contextMenus` and declares content scripts for specific HTTPS sites. On those pages the scripts read feed cards, add labels and fold items. A website may detect these layout changes. Visiting a link still sends a normal request to the site.
+FeedSieve runs without an account, analytics service or remote inference endpoint. The [manifest](../extension/manifest.json) requests `storage`, `contextMenus` and `alarms` and declares content scripts for all HTTP and HTTPS websites. On other websites the extension identifies a block when you right-click. If a hostname has saved rules or hides, the extension also checks candidate blocks on that host. The hostname is used as a local storage key. The general adapter skips forms and editable areas. Use **Sites → Other websites** for unlisted hosts. Custom switches override this setting. You can pause all filters or restrict access in Chrome. On those pages the scripts read feed cards, add labels and fold items. A website may detect these layout changes. Visiting a link still sends a normal request to the site.
 
-On X / Twitter, choosing **Hide this post** saves the latest 500 individual hides in `chrome.storage.local`. These contain post IDs or local fingerprints derived from the author, text and destination without query parameters. This list contains no raw post text or links. Use **Undo hide** on a notice or **Undo all** under **Individual posts** in settings. Cards without a usable identifier keep individual hides in page memory only.
+Custom sites store the hostname, optional display name, enabled state and site-specific muted words locally. Adding a URL discards the path, query and fragment. Deleting a custom site removes that entry and its muted words. Independently saved right-click rules and post IDs stay under their original hostname until you remove them. Empty storage keys can retain the hostname. Instagram filter files are parsed locally. Only recognized filter identifiers are saved after confirmation. FeedSieve never executes downloaded scripts or styles.
 
-The other menu choices save X-specific rules separately in the same local storage. A rule contains the chosen author handle, selected text (up to 64 characters), external hostname, or the post text you chose as a similarity sample (up to 600 characters, including any links in the text). These data may reveal reading interests. Up to 300 rules, including at most 20 similarity samples, stay until removed. Use **Remove rule** on a notice or in settings. Right-click rules created in private windows stay in page memory only.
+By default, the extension checks two fixed public AdGuard Base filter files at raw.githubusercontent.com at installation, daily via Chrome alarms, and on startup if overdue. Manual updates use the same endpoints. GitHub receives the usual connection information including IP address. Requests omit credentials and referrer and contain no browsing data, user rules or identifiers from FeedSieve. The update stores literal element IDs, class names, domain mappings and exceptions, Instagram sponsorship labels, counts and update status locally. The extension checks page element IDs and classes against the cached lists on enabled sites. Use **Sites → AdGuard filters** to pause downloads and keep the cache, or remove the source to stop downloads and clear the cache. This setting is independent of pausing page filtering.
+
+Choosing **Hide this post** saves the latest 500 individual hides per platform or hostname in `chrome.storage.local`. These contain post IDs or local fingerprints derived from an identifier, author, text, link or media path. Instagram uses a post shortcode when available. Reels without a permalink can use a fingerprint of the author and caption. This list contains no raw post text or links. Use **Undo hide** on a notice or **Undo all** under **Individual posts** in settings. Cards without a usable identifier keep individual hides in page memory only.
+
+The other menu choices save rules separately for each platform or hostname in the same local storage. A rule contains the chosen author handle, selected text (up to 64 characters), external hostname, or the post text you chose as a similarity sample (up to 600 characters, including any links in the text). These data may reveal reading interests. Per platform or hostname, up to 300 rules, including at most 20 similarity samples, stay until removed. Use **Remove rule** on a notice or in settings. Right-click rules created in private windows stay in page memory only.
+
+**Learn from filters** is enabled by default outside private windows. FeedSieve compares vectors locally using a fixed model. For up to 12 recent eligible manual hides per platform or hostname, it saves the post identifier, a 384-dimensional embedding, a comparison fingerprint and a text length in `chrome.storage.local`. These can reveal reading interests. They remain until replaced, forgotten, undone or cleared. **Forget sample** removes a sample while keeping the original hide. **Undo all** under **Individual posts** clears the selected site's hides and associated samples.
+
+Up to 12 posts directly matched by muted words or ad rules can supply temporary examples in page memory, including text-bearing ad cards on websites with no saved rules. Reloading the page clears those examples. Direct matches may supply them again. Model predictions never become new samples. Each source can be paused under **What’s new → Learn from filters**. Pausing preserves saved manual examples. Explicit **Hide similar posts** rules operate independently.
 
 | Location | What it holds | How to control it |
 | --- | --- | --- |
 | Page and worker memory | Feed text, links, recent comparisons and embeddings. A discovery snapshot can include up to 400 items from each eligible tab in the current window. | Reload the source tab to reset its temporary state. Refresh or close the discovery page to replace or discard its snapshot. |
-| `chrome.storage.local` | Rules, interest words, judgments, imported perspectives, trust relationships, preferences and saved source names, IDs and homepages. | Edit them in settings or remove saved sources. |
+| `chrome.storage.local` | Rules, learned manual examples, interest words, judgments, imported perspectives, trust relationships, preferences and saved source names, IDs and homepages. | Use the controls above, edit settings or remove saved sources. |
 | Extension IndexedDB | **Enabled by default.** X and Substack source IDs and names, local dates, classifications, flags and fingerprints. No post body, full embedding or article URL is written here. | Open **值得订阅 → 信誉档案**. Pause with **跨天信誉**, delete one profile with **删除档案**, or erase all and pause with **清空档案**. |
 
 Profiles reflect observed posts and folded cards. Private browsing is excluded from profile writes. The archive considers the last 90 local calendar days. Expired entries are purged on subsequent access. Stored identifiers and fingerprints may reveal interests. Treat them as personal data. Deleting one source allows future sampling. Pausing preserves existing profiles and switches suggestions to current-window samples.
@@ -40,6 +50,8 @@ Updates appear on this page with a revised date. For questions, [open a project 
 
 ## 中文
 
+为适应 X、Instagram 和 Substack 短帖的页面改版，净读会在当前页面内存中比对帖子标识和卡片内的元素位置。净读不会保存布局模板、上传网页结构或重新训练模型权重。
+
 本政策适用于 [NeiLianSheng 维护的净读 FeedSieve](https://github.com/NeiLianSheng/FeedSieve) Chrome 扩展。**内容分析在你的设备上进行。扩展不向开发者、广告商、模型提供方或其他第三方发送阅读数据。**
 
 ### 处理哪些信息
@@ -48,16 +60,24 @@ Updates appear on this page with a revised date. For questions, [open a project 
 
 在 X 和 Substack 上，净读会检测帖子或折叠提示是否可见、停留了多久，以判断是否计入本地来源档案。可见约 1.2 秒后可能计入样本。模型、词表和运行代码随包提供。你手动输入的对照文字也由本地模型处理。推荐页结合本机偏好和样本排列候选来源。
 
-净读无需账号，不接入统计服务或远程推理接口。[扩展清单](../extension/manifest.json)申请 `storage` 和 `contextMenus` 权限，并列出可以运行内容脚本的 HTTPS 网站。脚本在这些页面读取信息流卡片、添加标记和折叠内容。网站可能察觉布局变化。点击外链仍会正常访问对应网站。
+净读无需账号，不接入统计服务或远程推理接口。[扩展清单](../extension/manifest.json)申请 `storage`、`contextMenus` 和 `alarms` 权限，并在普通 HTTP 和 HTTPS 网页上运行内容脚本。通用网页会在右击时识别内容块，已有规则或单帖屏蔽记录时会检查当前域名下的候选内容。域名用作本地存储键。通用适配器跳过表单和编辑区，未单独设置的域名由「适用网站 → 其他网站」控制，自定义开关优先。可全局暂停或在 Chrome 中限制网站访问权限。脚本在这些页面读取信息流卡片、添加标记和折叠内容。网站可能察觉布局变化。点击外链仍会正常访问对应网站。
 
-在 X / Twitter 上选择「屏蔽这条帖子」时，净读在 `chrome.storage.local` 中保留最近 500 条帖子编号，或无编号卡片的本地指纹。指纹由作者、正文和去除查询参数的目标地址生成。单帖记录不保存原文或链接。可点击折叠条上的「撤销屏蔽」，或到设置中的「单条帖子」点击「全部撤销」。缺少可用标识的单帖只在当前页面内存中记录。
+自定义网站在本机保存域名、可选显示名、启用状态和本站屏蔽词。添加网址时会丢弃路径、查询参数和片段。删除自定义网站会移除该条目和本站屏蔽词，独立保存的右键规则和单帖记录仍归原域名管理，直至单独移除。空存储键可能仍含域名。Instagram 规则文件在本机解析，确认导入后仅保存能识别的规则标识，不执行下载的脚本或样式。
 
-其他右键操作会在同一本机存储中单独保存 X 专用规则。根据你的选择，规则会记录作者账号、选中文字（最多 64 字符）、外部域名，或用作相似样本的帖子正文（最多 600 字符，可能包含正文中的链接）。这些数据可能反映阅读兴趣。规则最多 300 条，其中相似样本最多 20 条，保留到主动移除为止。可在折叠条或设置中点击「撤销规则」。无痕窗口中新建的右键规则只在当前页面内存中生效。
+默认在安装时、每天定时以及启动时发现更新已过期时，从 raw.githubusercontent.com 获取两个固定的公开 AdGuard 基础规则文件。手动更新也访问该地址。GitHub 会收到 IP 地址等普通连接信息。请求不携带凭据、来源页、浏览内容、用户规则或净读生成的身份标识。本机缓存元素 ID、类名、域名匹配和例外、Instagram 赞助标签、规则数量及更新时间和状态。已启用的网站会在本机按元素 ID 和类名匹配缓存规则。可在「适用网站 → AdGuard 规则」关闭更新并保留缓存，或移除规则源以停止请求并清空缓存。暂停页面过滤不会关闭更新。
+
+选择「屏蔽这条帖子」时，净读在 `chrome.storage.local` 中按平台或域名分别保留最近 500 条帖子编号，或无编号卡片的本地指纹。指纹可由标识符、作者、正文、外链或媒体路径生成。Instagram 优先使用帖子短码，没有固定链接的 Reels 可使用作者与说明文字的指纹。单帖记录不保存原文或链接。可点击折叠条上的「撤销屏蔽」，或到设置中的「单条帖子」点击「全部撤销」。缺少可用标识的单帖只在当前页面内存中记录。
+
+其他右键操作会在同一本机存储中按平台或域名单独保存规则。根据你的选择，规则会记录作者账号、选中文字（最多 64 字符）、外部域名，或用作相似样本的帖子正文（最多 600 字符，可能包含正文中的链接）。这些数据可能反映阅读兴趣。每个平台或域名的规则最多 300 条，其中相似样本最多 20 条，保留到主动移除为止。可在折叠条或设置中点击「撤销规则」。无痕窗口中新建的右键规则只在当前页面内存中生效。
+
+**主动学习** 在普通窗口默认开启，无痕窗口停用。净读用固定模型在本机比较向量。每个平台或域名在 `chrome.storage.local` 保留最近 12 条有效手动屏蔽样本的帖子标识、384 维向量、特征指纹和文字长度。这些数据可能反映阅读兴趣，保留到被新样本替代、忘记、撤销或清除为止。点击「忘记样本」可删除该样本并保留原屏蔽。「单条帖子 → 全部撤销」同时清除所选网站的单帖屏蔽和对应样本。
+
+直接命中屏蔽词或广告规则的帖子最多有 12 条作为当前页面内存中的临时样本，包括未设置规则的网站上有正文的广告卡片。刷新后清空临时样本，页面再次命中规则时可重新生成。模型推断结果不会成为新样本。两类来源可在「内容增量 → 主动学习」分别暂停，已保存的手动屏蔽样本会保留。右键「屏蔽相似内容」规则独立生效。
 
 | 存储位置 | 内容 | 如何管理 |
 | --- | --- | --- |
 | 网页和后台内存 | 帖子文字、链接、临时对照和语义向量。推荐页可从当前窗口每个适用标签页汇总最多 400 条样本。 | 刷新来源页重置临时状态。刷新推荐或关闭推荐页可替换或丢弃汇总快照。 |
-| `chrome.storage.local` | 规则、兴趣、个人判断、导入视角、推荐关系、偏好以及收藏来源的名称、标识和主页。 | 在设置中编辑，或取消收藏。 |
+| `chrome.storage.local` | 规则、手动屏蔽学习样本、兴趣、个人判断、导入视角、推荐关系、偏好以及收藏来源的名称、标识和主页。 | 使用以上操作管理样本、在设置中编辑，或取消收藏。 |
 | 扩展本机 IndexedDB | **默认启用。** X 和 Substack 来源标识、名称、本地日期、分类、信号和指纹。这里不写入帖子正文、完整向量或文章链接。 | 打开「值得订阅 → 信誉档案」。关闭「跨天信誉」暂停，点击「删除档案」删除单个来源，或「清空档案」全部删除并暂停。 |
 
 档案来自浏览时看到的帖子或折叠提示，无痕窗口不写入。只计算最近 90 个自然日，过期数据在后续访问时清理。来源和指纹仍可能反映个人兴趣。删除某个来源后，再次浏览可能重新积累。暂停会保留已有档案，推荐只使用当前窗口样本。

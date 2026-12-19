@@ -22,7 +22,7 @@
     if(pending.size)writeTimer=setTimeout(flush,500);
   }
   function logRow(row){
-    if(!recording()||!row.item||!row.last||row.last.manual)return;
+    if(!recording()||!row.item||!row.last||row.last.manual||row.last.learned)return;
     const sample=FeedSieve.discovery.snapshot(key,row.item,row.last);
     const record=FeedSieve.rep.entry(sample,profileTerms,row.item.text,FeedSieve.X.features(row.item),vectors.get(row.item.text));
     if(!record)return;
@@ -67,7 +67,11 @@
   const recent=new Map();
   const rows=new Map(), dirty=new Set(), hosts=new WeakSet();
   const hiddenPosts=new Set();
-  const postRules=key==='x'?FeedSieveBlocks.create():null;
+  const postRules=FeedSieveBlocks.create(key);
+  const scope=FeedSieveBlocks.scope(location.hostname);
+  const rulesKey=scope+'Rules',hiddenKey=scope+'Hidden',learnedKey=scope+'Learned';
+  let customWords=false,adFeed=false;
+  const hasWebRules=()=>hiddenPosts.size || postRules.list.length || customWords;
   let contextTarget,notice;
   function notify(message){
     notice?.remove();
@@ -82,30 +86,45 @@
   function capturePost(event){
     if(!event.isTrusted)return;
     contextTarget=null;
-    if(!settings.enabled || settings.offSites.includes('x') ||
+    if(!settings.enabled || settings.offSites.includes(key) ||
       event.target.closest?.('input,textarea,[contenteditable="true"]'))return;
     // Never suppress Chrome's own menu. Keep only a short-lived identity, not a DOM node.
-    if(scheduled || url!==location.href)refresh();
-    const row=rows.get(event.composedPath().find(node=>rows.has(node)));
+    if(key==='web'){
+      adapter.target(event.target);
+      for(const el of rows.keys())dirty.add(el);
+      refresh();
+    }else if(key==='instagram'){
+      adapter.target(event.target);
+      for(const node of event.composedPath())if(rows.has(node))dirty.add(node);
+      refresh();
+    }else if(scheduled || url!==location.href)refresh();
+    const path=event.composedPath();
+    const row=rows.get(path.find(node=>rows.has(node))) ||
+      (key==='hn' && Array.from(rows.values()).find(r=>r.item.meta && path.includes(r.item.meta)));
     if(row){
       const link=event.target.closest?.('a[href]');
-      const domain=FeedSieveBlocks.linkDomain(link);
+      const domain=FeedSieveBlocks.linkDomain(link,key);
       contextTarget={token:row.item.token,url,at:Date.now(),domain,
-        unresolved:link?.hostname==='t.co' && !domain};
+        unresolved:!!link && !domain && (link.hostname==='t.co' || (key==='instagram' && link.hostname!==location.hostname))};
     }
   }
   async function setHidden(row,hide){
-    const {token}=row.item;
+    const item=row.item,{token}=item;
     if(!row.el.isConnected || rows.get(row.el)!==row)return;
     if(chrome.extension.inIncognitoContext || typeof token==='symbol'){
       if(hide){
         hiddenPosts.add(token);
+        if(typeof token==='symbol')notify(t('没有稳定的帖子标识，仅在当前页面屏蔽。'));
         if(chrome.extension.inIncognitoContext && hiddenPosts.size>500)hiddenPosts.delete(hiddenPosts.values().next().value);
       }
       else hiddenPosts.delete(token);
     }else{
-      const saved=await chrome.runtime.sendMessage({type:'setXHidden',token,hide}).catch(()=>false);
+      const saved=await chrome.runtime.sendMessage({type:'setHidden',token,hide}).catch(()=>false);
       if(!saved)return notify(t('未能保存，请重试。'));
+      if(hide && settings.learnManual && canLearn() && FeedSieve.X.learningKey(item)){
+        manualQueue.set(token,item);
+        if(manualQueue.size>12)manualQueue.delete(manualQueue.keys().next().value);
+      }else manualQueue.delete(token);
     }
     if(rows.get(row.el)===row)row.open=!hide;
     schedule();
@@ -113,11 +132,11 @@
   async function setRule(rule,hide){
     let saved;
     if(chrome.extension.inIncognitoContext){
-      const next=FeedSieveBlocks.change(postRules.list,rule,hide);
+      const next=FeedSieveBlocks.change(postRules.list,rule,hide,key);
       if(next){postRules.replace(next);schedule();}
       saved=next?true:'limit';
     }else{
-      saved=await chrome.runtime.sendMessage({type:'setXRule',rule,hide}).catch(()=>false);
+      saved=await chrome.runtime.sendMessage({type:'setRule',rule,hide}).catch(()=>false);
     }
     if(saved==='limit')return notify(t('规则数量已达上限，请先在设置中移除旧规则。'));
     if(!saved)return notify(t('未能保存，请重试。'));
@@ -126,9 +145,12 @@
   function hideTarget({kind,selection}){
     const target=contextTarget;
     contextTarget=null;
-    if(!settings.enabled || settings.offSites.includes('x'))return;
-    if(!target)return notify(t('请在帖子上右击，再选择屏蔽。'));
-    if(scheduled || url!==location.href)refresh();
+    if(!settings.enabled || settings.offSites.includes(key))return notify(t('此页面已暂停过滤。'));
+    if(!target)return notify(key==='web'?t('请右击正文、链接、图片或视频。'):t('请在帖子上右击，再选择屏蔽。'));
+    if(key==='web'){
+      for(const el of rows.keys())dirty.add(el);
+      refresh();
+    }else if(scheduled || url!==location.href)refresh();
     const row=Array.from(rows.values()).find(r=>r.item.token===target.token);
     if(!row || target.url!==location.href || Date.now()-target.at>60000)
       return notify(t('帖子已变化，请重新右击。'));
@@ -136,7 +158,7 @@
     const item=row.item;
     let value;
     if(kind==='author'){
-      value=FeedSieve.X.handle(item.author);
+      value=FeedSieveBlocks.handle(item.author,key);
       if(!value)return notify(t('未识别到这条帖子的作者。'));
     }else if(kind==='keyword'){
       value=selection?.replace(/\s+/g,' ').trim();
@@ -157,16 +179,112 @@
     setRule({kind,value},true);
   }
   const vectors=new Map(), near=new Set();
+  const manualQueue=new Map(), ruleExamples=new Map(), nearNotices=new Set(), ignoredSeeds=new Set();
+  let savedExamples=[];
+  function loadExamples(list){
+    savedExamples=[];
+    for(const sample of list.slice(-12)){
+      try{
+        const vec=FeedSieve.X.decode(sample.vector);
+        if(vec)savedExamples.push({token:sample.token,key:sample.key,size:sample.size,vec,source:'manual'});
+      }catch{} // Ignore damaged local data without interrupting ordinary filtering.
+    }
+  }
+  function canLearn(){
+    return persistPosts && settings.enabled && !settings.offSites.includes(key) &&
+      settings.xMode!=='off' && settings.xSemantic!=='off' &&
+      !/^\/(?:i\/(?:chat|messages)|messages|chat|direct|publish|settings|account)(?:\/|$)/i.test(location.pathname);
+  }
+  function examples(){
+    if(!canLearn())return [];
+    const list=settings.learnManual?savedExamples.filter(s=>hiddenPosts.has(s.token)):[];
+    if(settings.learnRules)list.push(...ruleExamples.values());
+    return list;
+  }
+  function compatible(guard,s){
+    return guard && guard.key===s.key && Math.max(guard.size,s.size)<=3.7*Math.min(guard.size,s.size);
+  }
+  function applyLearning(item,result,list){
+    if(!list.length || result.reason || result.pinned || result.trail || result.kind==='change')return result;
+    const vec=vectors.get(item.text);
+    if(!vec)return result;
+    const guard=FeedSieve.X.learningKey(item);
+    if(!guard)return result;
+    const threshold=settings.xSemantic==='eco'?.94:.90;
+    let best,score=-1;
+    for(const s of list){
+      if(!compatible(guard,s))continue;
+      const similarity=FeedSieve.X.cosine(vec,s.vec);
+      if(similarity>=threshold && similarity>score){best=s;score=similarity;}
+    }
+    if(!best)return result;
+    const badge=best.source==='manual'?'与手动屏蔽的帖子相似':best.source==='ad'?'与广告样本相似':'与屏蔽词样本相似';
+    const detail=t('本地向量相似度 {0}，达到阈值 {1}。',score.toFixed(3),threshold.toFixed(2));
+    return {...result,learned:best.source,exampleToken:best.token,badge,reason:settings.xMode==='fold'?badge:'',
+      note:[detail,result.note].filter(Boolean).join('\n')};
+  }
+  async function forgetExample({learned,exampleToken:token}){
+    if(learned==='manual'){
+      const ok=await chrome.runtime.sendMessage({type:'learnHidden',token,hide:false}).catch(()=>false);
+      if(!ok)return notify(t('未能保存，请重试。'));
+    }else{
+      ignoredSeeds.add(token);
+      if(ignoredSeeds.size>100)ignoredSeeds.delete(ignoredSeeds.values().next().value);
+      ruleExamples.delete(token);
+      schedule();
+    }
+    notify(t('已忘记样本，原屏蔽仍然有效。'));
+  }
+  // Only explicit actions and direct rule hits can teach. Observe the visible
+  // notice for a collapsed post, since its original element has display:none.
+  function collectExamples(selected,limit){
+    if(!canLearn())return;
+    function collect(item,source){
+      const {text,token}=item;
+      const guard=FeedSieve.X.learningKey(item);
+      if(!guard)return;
+      if(!vectors.has(text)){selected.add(text);return;}
+      const vec=vectors.get(text);
+      if(!vec)return;
+      if(source==='manual'){
+        const vector=btoa(String.fromCharCode(...new Uint8Array(vec.buffer)));
+        chrome.runtime.sendMessage({type:'learnHidden',token,hide:true,...guard,vector}).then(ok=>{
+          if(!ok && hiddenPosts.has(token))notify(t('未能保存，请重试。'));
+        }).catch(()=>{});
+      }else{
+        ruleExamples.set(token,{...guard,source,vec});
+        schedule();
+      }
+    }
+    if(settings.learnManual)for(const [token,item] of manualQueue){
+      if(selected.size>=limit)return;
+      collect(item,'manual');
+      if(vectors.has(item.text))manualQueue.delete(token);
+    }
+    if(settings.learnRules)for(const row of nearNotices){
+      if(selected.size>=limit || ruleExamples.size>=12)break;
+      if(!row.seed || !row.el.isConnected || ruleExamples.has(row.item.token) || ignoredSeeds.has(row.item.token) ||
+         (stream && settings.xSemantic==='eco' && !row.noticeVisible))continue;
+      collect(row.item,row.seed);
+    }
+  }
   let generation=0, embedding=false, semanticTimer, modelStatus='idle', retryAt=0;
-  const proximity=stream?new IntersectionObserver(entries=>{
+  const proximity=new IntersectionObserver(entries=>{
     for(const e of entries) {
-      if(e.isIntersecting && rows.has(e.target))near.add(e.target);
+      const row=cards.get(e.target);
+      if(row){
+        if(e.isIntersecting)nearNotices.add(row);
+        else nearNotices.delete(row);
+      }else if(e.isIntersecting && rows.has(e.target))near.add(e.target);
       else near.delete(e.target);
     }
     queueSemantic();
-  },{rootMargin:'300px 0px'}):null;
+  },{rootMargin:stream?'300px 0px':'0px'});
   function resetSemantic(){
     generation++;
+    ignoredSeeds.clear();
+    ruleExamples.clear();
+    manualQueue.clear();
     vectors.clear();
     clearTimeout(semanticTimer);
     semanticTimer=null;
@@ -174,8 +292,9 @@
     retryAt=0;
   }
   function shouldRun(){
-    return stream && settings?.enabled && !settings.offSites.includes(key) && settings.xMode!=='off'
-      && settings.xSemantic!=='off' && !document.hidden;
+    return settings?.enabled && !settings.offSites.includes(key) && settings.xMode!=='off'
+      && settings.xSemantic!=='off' && !document.hidden &&
+      (stream || postRules.samples.size || manualQueue.size || nearNotices.size || examples().length);
   }
   function queueSemantic(delay=160){
     if(!shouldRun() || embedding || semanticTimer || retryAt>Date.now())return;
@@ -187,29 +306,37 @@
     const eco=settings.xSemantic==='eco';
     const selected=new Set();
     const limit=eco?1:3;
+    collectExamples(selected,limit);
     // Share the existing inference budget and cache with explicit similarity rules.
-    if(postRules && near.size)for(const text of postRules.samples.keys()){
+    if(selected.size<limit && near.size)for(const text of postRules.samples.keys()){
       if(!vectors.has(text))selected.add(text);
       if(selected.size>=limit)break;
     }
+    const learned=examples();
     for(const el of near){
       if(selected.size>=limit)break;
       const r=rows.get(el);
-      if(!r || !el.isConnected || (eco&&!r.visible) || !r.last || r.last.manual)continue;
+      if(!r || !el.isConnected || (stream&&eco&&!r.visible) || !r.last || r.last.manual)continue;
       const useSample=postRules?.samples.size && !r.last.pinned;
       if(!useSample && (r.last.reason || r.last.kind==='repeat'))continue;
       const {text}=r.item;
-      if(vectors.has(text) || !FeedSieve.X.eligible(useSample && r.item.extra?{text}:r.item))continue;
+      if(vectors.has(text))continue;
+      if(!stream && !useSample){
+        if(!learned.length || r.last.pinned)continue;
+        const guard=FeedSieve.X.learningKey(r.item);
+        if(!learned.some(s=>compatible(guard,s)))continue;
+      }else if(!FeedSieve.X.eligible(useSample && r.item.extra?{text}:r.item))continue;
       selected.add(text);
     }
     if(!selected.size)return;
     const texts=[...selected],version=generation;
     embedding=true;
     modelStatus='running';
+    publishStats();
     try{
       const res=await chrome.runtime.sendMessage({type:'xEmbed',texts});
       if(version!==generation || url!==location.href)return;
-      if(res?.busy)return;
+      if(res?.busy){modelStatus='idle';publishStats();return;}
       if(!res?.vectors || res.vectors.length!==texts.length)throw Error('Model unavailable');
       for(let i=0;i<texts.length;i++) {
         vectors.set(texts[i],FeedSieve.X.decode(res.vectors[i]));
@@ -230,15 +357,13 @@
       queueSemantic(eco?450:150);
     }
   }
-  if(stream){
-    document.addEventListener('visibilitychange',()=>queueSemantic());
-    addEventListener('scroll',()=>{
-      if(!semanticTimer)return;
-      clearTimeout(semanticTimer);
-      semanticTimer=null;
-      queueSemantic(220);
-    },{passive:true});
-  }
+  document.addEventListener('visibilitychange',()=>queueSemantic());
+  addEventListener('scroll',()=>{
+    if(!semanticTimer)return;
+    clearTimeout(semanticTimer);
+    semanticTimer=null;
+    queueSemantic(220);
+  },{passive:true});
   let settings, judge, timeline, scheduled=false, url=location.href;
   const exposure=stream ? new IntersectionObserver(entries=>{
     for(const e of entries) {
@@ -253,10 +378,86 @@
     queueSemantic();
   }) : null;
   const attr='data-feedsieve-folded';
+  const ads=FeedSieveAds.forHost(location.hostname),adRows=new Map(),candidates=new Set();
+  let adRules=new Set(),adRevision=0;
+  // Match literal class names and IDs in changed subtrees, not downloaded CSS.
+  // Never turn a login form, navigation area or page root into a folded row.
+  const skipAd='html,body,main,nav,form,header,footer,dialog,input,textarea,select,button,script,style,link,meta,head,[role="main"],[role="navigation"],[role="dialog"],[contenteditable]';
+  function scanAd(el){
+    if(hosts.has(el))return false;
+    let hit=el.id && adRules.has('#'+el.id);
+    if(!hit)for(const name of el.classList)if(adRules.has('.'+name)){hit=true;break;}
+    if(!hit)return candidates.delete(el);
+    if(candidates.has(el))return true;
+    if(candidates.size>=250 || el.matches(skipAd))return false;
+    candidates.add(el);
+    return true;
+  }
+  function scanBranch(root){
+    let hit=scanAd(root);
+    for(const el of root.querySelectorAll('[class],[id]'))if(scanAd(el))hit=true;
+    return hit;
+  }
+  const adObserver=new MutationObserver(records=>{
+    let changed=false;
+    for(const record of records){
+      if(record.type==='attributes'){
+        if(scanAd(record.target))changed=true;
+        continue;
+      }
+      for(const el of record.addedNodes)if(el.nodeType===1 && !hosts.has(el) && scanBranch(el))changed=true;
+      if(candidates.size && (record.removedNodes.length || candidates.has(record.target)))changed=true;
+    }
+    if(changed)schedule();
+  });
+  function observeAds(){
+    adObserver.disconnect();
+    candidates.clear();
+    if(!settings.enabled || !settings.ad || settings.offSites.includes(key) || !adRules.size)return;
+    scanBranch(document.documentElement);
+    adObserver.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['id','class']});
+  }
+  async function reloadAds(){
+    const revision=++adRevision;
+    const data=await chrome.storage.local.get(ads.keys);
+    if(revision!==adRevision)return;
+    const previous=candidates.size;
+    adRules=ads.rules(data);
+    ruleExamples.clear();
+    observeAds();
+    if(previous || candidates.size || adRows.size || rows.size)schedule();
+  }
+  function reconcileAds(current){
+    const extra=new Set();
+    for(const el of candidates){
+      if(!el.isConnected){candidates.delete(el);continue;}
+      if(adapter.inactive && el.closest(adapter.inactive))continue;
+      if(current.has(el) || el.closest('form,nav,dialog,[contenteditable],[role="dialog"]') ||
+         el.querySelector('main,nav,form,input,textarea,select,[contenteditable],[role="main"]'))continue;
+      let parent=el.parentElement;
+      while(parent && !current.has(parent) && !candidates.has(parent))parent=parent.parentElement;
+      if(parent || Array.from(current).some(card=>el.contains(card)))continue;
+      extra.add(el);
+    }
+    for(const [el,row] of adRows)if(!extra.has(el)){
+      clear(row);
+      adRows.delete(el);
+    }
+    for(const el of extra){
+      if(!adRows.has(el))adRows.set(el,{el,item:{},cosmetic:true,open:false});
+      render(adRows.get(el),{reason:'推广广告',badge:'AdGuard',note:''});
+    }
+  }
+  const forcedDisplay=new WeakMap();
   // Count mounted cards, not notices or secondary nodes such as HN metadata.
   // A post opened temporarily has a notice but is no longer folded.
   function snapshotStats(){
-    const stats={key,total:0,folded:0,split:0,repeats:0,changes:0,paths:0,semantic:0,modelStatus,cached:vectors.size};
+    const stats={key,scope,total:0,folded:0,split:0,repeats:0,changes:0,paths:0,semantic:0,modelStatus,cached:vectors.size,
+      samples:examples().length+postRules.samples.size,learned:0};
+    for(const el of adRows.keys())if(el.isConnected){
+      stats.total++;
+      if(el.getAttribute(attr)==='1')stats.folded++;
+    }
     for(const [el,row] of rows){
       if(!el.isConnected)continue;
       stats.total++;
@@ -265,6 +466,7 @@
       if(result?.split)stats.split++;
       if(result?.kind==='repeat')stats.repeats++;
       if(result?.semantic)stats.semantic++;
+      if(result?.learned)stats.learned++;
       if(result?.kind==='change')stats.changes++;
       if(result?.trail)stats.paths++;
     }
@@ -288,12 +490,27 @@
   });
   function hide(el,flag) {
     if (!el) return;
-    if (flag) el.setAttribute(attr,'1');
-    else el.removeAttribute(attr);
+    if (flag){
+      if(el.getAttribute(attr)!=='1')el.setAttribute(attr,'1');
+      // A site's inline !important can win over the extension stylesheet.
+      if(key==='instagram' && el.style.getPropertyPriority('display') && el.style.display!=='none'){
+        forcedDisplay.set(el,el.style.display);
+        el.style.setProperty('display','none','important');
+      }
+    }else{
+      el.removeAttribute(attr);
+      if(forcedDisplay.has(el)){
+        if(el.style.display==='none')el.style.setProperty('display',forcedDisplay.get(el),'important');
+        forcedDisplay.delete(el);
+      }
+    }
   }
   function clear(row) {
     if(row.view){
       exposure?.unobserve(row.view.host);
+      proximity.unobserve(row.view.host);
+      nearNotices.delete(row);
+      row.seed=null;
       cards.delete(row.view.host);
       row.noticeVisible=false;
     }
@@ -331,7 +548,7 @@
       </style>
       <section><b></b><span></span><button type="button"></button><button type="button" hidden></button><button type="button"></button></section><p hidden></p>`;
     const [why,undo,toggle]=root.querySelectorAll('button');
-    undo.onclick=()=>row.last?.rule?setRule(row.last.rule,false):setHidden(row,false);
+    undo.onclick=()=>row.last?.learned?forgetExample(row.last):row.last?.rule?setRule(row.last.rule,false):setHidden(row,false);
     const detail=root.querySelector('p'), label=root.querySelector('span');
     root.addEventListener('click',e=>e.stopPropagation());
     why.onclick=()=>{
@@ -352,6 +569,7 @@
     row.last=result;
     if(row.observed && row.logged==='kept' && (reason || result.kind==='repeat' || item.ad))logRow(row);
     if (!reason && !note) {
+      if(row.seed && ruleExamples.delete(item.token))schedule();
       if (row.view) clear(row);
       row.open=false;
       return;
@@ -359,15 +577,32 @@
     const v=row.view ||= makeView(row);
     if (el.previousElementSibling!==v.host) el.before(v.host);
     const folded=!!reason && !row.open;
-    if(stream && folded && !cards.has(v.host)){
+    if(stream && !row.cosmetic && folded && !cards.has(v.host)){
       cards.set(v.host,row);
       exposure.observe(v.host);
+    }
+    const seed=!row.cosmetic && settings.learnRules && canLearn() && !result.learned &&
+      (result.seed || (result.rule?.kind==='keyword'?'keyword':
+        result.rule?.kind==='igBadge' && result.rule.value!=='suggested'?'ad':null));
+    if(seed && !row.seed){
+      cards.set(v.host,row);
+      proximity.observe(v.host);
+    }else if(!seed && row.seed){
+      proximity.unobserve(v.host);
+      nearNotices.delete(row);
+      if(ruleExamples.delete(item.token))schedule();
+    }
+    row.seed=seed;
+    if((key==='instagram'||key==='web') && folded && !el.hasAttribute(attr)){
+      for(const video of el.matches('video')?[el]:el.querySelectorAll('video'))if(!video.paused)video.pause();
     }
     hide(el,folded);
     hide(item.meta,folded);
     v.label.textContent=[t(badge||reason),split?t('视角有分歧'):trail?t('{0} 级信任',trail.hops):note&&!badge?t('信任视角'):''].filter(Boolean).join(' · ');
     v.label.title=result.manual?v.label.textContent:'';
-    if(result.manual){
+    if(result.learned){
+      v.undo.textContent=t('忘记样本');
+    }else if(result.manual){
       v.undo.textContent=result.rule?t('撤销规则'):t('撤销屏蔽');
     }
     if(v.host.lang!==FeedSieveI18n.language){
@@ -377,7 +612,7 @@
       v.why.setAttribute('aria-expanded',String(!v.detail.hidden));
     }
     v.why.hidden=!note;
-    v.undo.hidden=!result.manual;
+    v.undo.hidden=!result.manual && !result.learned;
     const detailKey=JSON.stringify([v.host.lang,note,match?.id,match?.text,match?.author]);
     if(v.key!==detailKey){
       v.key=detailKey;
@@ -406,14 +641,14 @@
     exposure?.unobserve(row.el);
     proximity?.unobserve(row.el);
     near.delete(row.el);
-    if(stream && remember && row.viewed){
+    if(stream && remember && row.viewed && !row.last?.learned){
       const record=FeedSieve.discovery.snapshot(key,row.item,row.last);
       if(record){
         recent.set(record.href,{at:Date.now(),record});
         if(recent.size>200)recent.delete(recent.keys().next().value);
       }
     }
-    if(remember && row.viewed && row.last && !row.last.reason && row.last.kind!=='repeat')
+    if(remember && row.viewed && row.last && !row.last.learned && !row.last.reason && row.last.kind!=='repeat')
       timeline?.remember(row.item);
     clear(row);
   }
@@ -425,21 +660,41 @@
     for(const [id,r] of recent)if(Date.now()-r.at>1800000)recent.delete(id);
     const seen=new Set();
     const enabled=settings.enabled && !settings.offSites.includes(key);
-    const nodes=enabled ? (adapter.cards?adapter.cards():Array.from(document.querySelectorAll(adapter.selector))) : [];
+    adFeed=key==='web' && canLearn() && settings.learnRules &&
+      (ruleExamples.size>0 || Array.from(candidates).some(el=>el.isConnected && adapter.isCard(el)));
+    const nodes=enabled ? (adapter.cards?adapter.cards(hasWebRules(),adFeed):Array.from(document.querySelectorAll(adapter.selector))) : [];
     const current=new Set(nodes);
+    reconcileAds(current);
     for (const [el,row] of rows) if (!current.has(el)) {
-      detach(row,enabled && !changed);
+      detach(row,enabled && !changed && !(adapter.inactive && el.closest(adapter.inactive)));
       rows.delete(el);
     }
     for (const el of nodes) {
       let row=rows.get(el);
+      if(row?.native){
+        row.item=row.native;
+        row.native=null;
+      }
       if (!row || changed || dirty.has(el) || key==='hn' || key==='substack') {
         const item=adapter.read(el);
+        if(!item.domains){
+          const links=key==='substack'?(item.links||[]).flatMap(href=>{
+            try{return [new URL(href)];}catch{return [];}
+          }):el.querySelectorAll('a[href]');
+          item.domains=[...new Set(Array.from(links,a=>FeedSieveBlocks.linkDomain(a,key)).filter(Boolean))];
+        }
+        if(!item.token && key!=='x' && key!=='instagram'){
+          // Keep URLs and comment text out of the persistent single-post list.
+          const identity=item.id?.split(/[?#]/)[0] ||
+            (item.text && JSON.stringify([FeedSieve.account(item.author),FeedSieve.norm(item.text)]));
+          if(identity)item.token='a:'+FeedSieve.rep.hash(identity);
+        }
         const sameContent=row && !changed && ['id','text','author','meta'].every(k=>row.item[k]===item[k]);
-        if(key==='x' && !item.token){
+        if(!item.token){
           item.token=sameContent && typeof row.item.token==='symbol'?row.item.token:Symbol();
         }
         if (row && (!sameContent || item.token!==row.item.token)) {
+          if(row.seed && item.token===row.item.token)ruleExamples.delete(item.token);
           detach(row,!changed && item.id!==row.item.id);
           row=null;
         }
@@ -451,13 +706,27 @@
         row.item=item;
       }
     }
+    if(stream || key==='instagram')FeedSieve.recoverLayout(nodes,rows,key);
     const batch=timeline?.analyze(nodes.map(el=>rows.get(el).item),vectors);
+    const learned=examples();
     nodes.forEach((el,i)=>{
       const row=rows.get(el);
-      render(row,batch ? batch[i] : judge(row.item,seen));
+      let result=batch?batch[i]:judge(row.item,seen);
+      if(candidates.has(el) && !result.reason && !result.pinned && !row.item.protected &&
+         !el.closest('form,nav,dialog,[contenteditable],[role="dialog"]') &&
+         !el.querySelector('form,input,textarea,[contenteditable]')){
+        result={...result,reason:'推广广告',badge:'AdGuard',seed:'ad'};
+      }
+      // Non-stream sites share the inference queue but never record source profiles.
+      if(!batch && !result.manual && !result.pinned){
+        const rule=postRules.match(row.item,vectors,settings.xSemantic==='eco'?.94:.90);
+        if(rule)result={manual:true,rule,note:'',reason:FeedSieveBlocks.describe(rule)};
+      }
+      render(row,applyLearning(row.item,result,learned));
     });
     dirty.clear();
     publishStats();
+    if(key==='web')observePage();
     queueSemantic();
   }
   function schedule() {
@@ -468,9 +737,19 @@
   const observer=new MutationObserver(records=>{
     if (url!==location.href) schedule();
     for (const r of records) {
+      if(key==='web' && !hasWebRules() && !adFeed && !rows.size)continue;
       const el=r.target.nodeType===1 ? r.target : r.target.parentElement;
       if (!el || hosts.has(el)) continue;
+      if(adapter.inactive && (r.attributeName==='inert' || r.attributeName==='hidden')){
+        schedule();
+        continue;
+      }
       let parent=rows.has(el)?el:el.closest(adapter.selector);
+      if((key==='instagram'||key==='web') && !rows.has(parent)){
+        // Reels have no article element. Find the mounted slide, including when a video is replaced.
+        for(let p=el;p;p=p.parentElement)if(rows.has(p)){parent=p;break;}
+        if(!parent && el.matches('a[href]') && r.type==='attributes')schedule();
+      }
       if((key==='substack'&&!parent) || (key==='x' && parent && !rows.has(parent))){
         for(let p=el;p;p=p.parentElement)if(rows.has(p)){parent=p;break;}
       }
@@ -494,37 +773,71 @@
     }
     resetSemantic();
     recent.clear();
+    if(key==='web'){
+      const site=FeedSieve.webSettings(next,location.hostname);
+      customWords=site.words.length>0;
+      next={...next,offSites:site.enabled?[]:['web']};
+      judge=FeedSieve.webJudge(next,location.hostname,hiddenPosts);
+      for(const el of rows.keys())dirty.add(el);
+    }else judge=evaluate({...next,hiddenPosts},key);
     settings=next;
-    judge=evaluate(next,key);
-    if(stream) timeline=FeedSieve.X.timeline(key==='x'?{...next,hiddenPosts,postRules}:next,key);
+    observeAds();
+    if(stream) timeline=FeedSieve.X.timeline({...next,hiddenPosts,postRules},key);
     observer.disconnect();
     refresh();
-    if (settings.enabled && !settings.offSites.includes(key)) observer.observe(document.documentElement,{
+    if(key!=='web')observePage();
+  }
+  function observePage(){
+    if(key==='web' && ((!hasWebRules() && !adFeed) || settings.offSites.includes(key) || !settings.enabled)){
+      observer.disconnect();
+      return;
+    }
+    if(settings.enabled && !settings.offSites.includes(key)) observer.observe(document.documentElement,{
       subtree:true,childList:true,characterData:true,attributes:true,
       attributeFilter:['post-title','author','promoted','is-promoted','href','data-author','data-testid',
+        ...(adapter.inactive?['inert','hidden']:[]),
+        ...(key==='instagram'||key==='web'?['poster','src','dir','data-post-id','contenteditable']:[]),
+        ...(key==='instagram'?['role','aria-label',attr]:[]),
         ...(key==='x'?['role','lang','dir','aria-haspopup','data-expanded-url','title']:[])]
     });
   }
-  const persistPosts=key==='x' && !chrome.extension.inIncognitoContext;
-  chrome.storage.local.get(persistPosts?{...defaults,xHidden:[],xRules:[]}:defaults).then(next=>{
+  const persistPosts=!chrome.extension.inIncognitoContext;
+  const initial={...defaults,...(persistPosts?{[hiddenKey]:[],[rulesKey]:[],[learnedKey]:[]}:{}),...(key==='instagram'?{igLabels:[]}:{} )};
+  chrome.storage.local.get(initial).then(next=>{
+    if(key==='instagram')adapter.labels(next.igLabels);
     if(persistPosts){
-      postRules.replace(next.xRules);
-      delete next.xRules;
-      for(const token of next.xHidden)hiddenPosts.add(token);
-      delete next.xHidden;
+      loadExamples(next[learnedKey]);
+      delete next[learnedKey];
+      postRules.replace(next[rulesKey]);
+      delete next[rulesKey];
+      for(const token of next[hiddenKey])hiddenPosts.add(token);
+      delete next[hiddenKey];
     }
-    if(key==='x')window.addEventListener('contextmenu',capturePost,true);
+    window.addEventListener('contextmenu',capturePost,true);
     FeedSieveI18n.set(next.language);
     configure(next);
+    reloadAds();
     chrome.storage.onChanged.addListener((changes,area)=>{
       if(area!=='local')return;
-      if(persistPosts && changes.xRules){
-        postRules.replace(changes.xRules.newValue||[]);
+      if(ads.keys.some(k=>changes[k]))reloadAds();
+      if(key==='instagram' && changes.igLabels){
+        ruleExamples.clear();
+        adapter.labels(changes.igLabels.newValue||[]);
+        for(const el of rows.keys())dirty.add(el);
         schedule();
       }
-      if(persistPosts && changes.xHidden){
+      if(persistPosts && changes[rulesKey]){
+        ruleExamples.clear();
+        postRules.replace(changes[rulesKey].newValue||[]);
+        schedule();
+      }
+      if(persistPosts && changes[learnedKey]){
+        loadExamples(changes[learnedKey].newValue||[]);
+        schedule();
+      }
+      if(persistPosts && changes[hiddenKey]){
         for(const token of hiddenPosts)if(typeof token==='string')hiddenPosts.delete(token);
-        for(const token of changes.xHidden.newValue||[])hiddenPosts.add(token);
+        for(const token of changes[hiddenKey].newValue||[])hiddenPosts.add(token);
         schedule();
       }
       if(changes.language){
@@ -539,11 +852,11 @@
         if(!recording()){watching.clear();pending.clear();}
         else if(changes.profilesEnabled)for(const row of rows.values())watch(row);
       }
-      if(Object.keys(changes).some(k=>!['language','savedSources','interests','profilesEnabled','halfLife','xHidden','xRules'].includes(k)))chrome.storage.local.get(defaults).then(configure);
+      if(Object.keys(changes).some(k=>Object.hasOwn(defaults,k) && !['language','savedSources','interests','profilesEnabled','halfLife'].includes(k)))chrome.storage.local.get(defaults).then(configure);
     });
     chrome.runtime.onMessage.addListener((msg,sender,respond)=>{
       if (msg.type==='stats') respond(snapshotStats());
-      if(msg.type==='hideXPost' && key==='x' && sender.id===chrome.runtime.id){
+      if(msg.type==='hidePost' && msg.site===scope && sender.id===chrome.runtime.id){
         hideTarget(msg);
         respond(true);
       }
@@ -571,7 +884,7 @@
         refresh();
         respond(true);
       }
-      if (msg.type==='authors') {
+      if (msg.type==='authors' && key!=='web') {
         const names=Array.from(rows.values(),row=>row.item.author).filter(a=>a && a.length<=80);
         respond({key,names:[...new Set(names)].slice(0,200)});
       }
@@ -579,6 +892,6 @@
     addEventListener('hashchange',schedule);
     addEventListener('popstate',schedule);
     window.navigation?.addEventListener('navigatesuccess',schedule);
-    setInterval(()=>{if(settings.peers.length || (timeline && settings.xMode!=='off')) schedule();},60000);
+    if(key!=='web')setInterval(()=>{if(settings.peers.length || (timeline && settings.xMode!=='off')) schedule();},60000);
   });
 })();

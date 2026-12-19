@@ -89,6 +89,9 @@ function displayComparison(){
   $('compareStatus').textContent=t('余弦相似度 {0} · {1}两条共 {2} ms',score,load==null?'':t('加载 {0} ms · ',load),ms);
 }
 function renderIncrement(languageOnly){
+  for(const [id,label] of [['learnManual','学习手动屏蔽的帖子'],['learnRules','学习屏蔽词和广告命中的帖子']]){
+    $(id).replaceChildren(toggle(t(label),config[id],value=>save({[id]:value})));
+  }
   $('to').placeholder=$('edgeSite').value==='x'?t('@用户名'):t('域名或 @账号');
   for(const button of $('semModes').children) button.setAttribute('aria-pressed',String(button.dataset.speed===config.xSemantic));
   $('semHelp').textContent=config.xMode==='off'?t('内容增量已停用，模型不会运行。'):t(speedHelp[config.xSemantic]);

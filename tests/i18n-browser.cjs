@@ -53,6 +53,7 @@ async function checkEnglish(page){
   await options.click('#update');
   assert.match(await options.innerText('#compareOutput'),/Numbers changed|Update/);
   await options.click('#cross');
+  await options.evaluate(()=>chrome.storage.local.set({igUpdated:Date.now(),agCount:123}));
   await options.waitForFunction(()=>document.querySelector('#compareStatus').textContent.includes('Cosine similarity'));
   assert.match(await options.innerText('#compareOutput'),/Semantic duplicate/);
   await options.screenshot({path:'test-results/en-compare.png',fullPage:true});

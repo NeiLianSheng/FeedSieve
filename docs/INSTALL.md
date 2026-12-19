@@ -6,6 +6,8 @@ Use desktop Chrome. The manifest specifies Chrome 109 as its minimum. Use a curr
 
 ## Load the unpacked extension
 
+The [v1.8.0 Chrome ZIP](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.8.0/FeedSieve-1.8.0-chrome.zip) adds access to HTTP and HTTPS sites for per-site filtering. Review the new access in Chrome when upgrading. Scheduled AdGuard downloads use `alarms`. Disable updates or remove AdGuard under **Sites**.
+
 1. Download the Chrome ZIP if provided with a release, choose **Code → Download ZIP** on GitHub, or use a Git clone. Extract ZIP files completely into a permanent directory.
 2. Locate `extension/manifest.json`. Keep the accompanying `local/` directory intact. A normal Git clone includes all the model files.
 3. Open `chrome://extensions/` and switch on **Developer mode**.
@@ -28,11 +30,13 @@ The popup, settings, Discover and feed labels follow Chrome’s display language
 
 **Configure trust.** In **What’s new**, select a platform. Leave the first recommender blank to recommend someone yourself. Add a second connection from that source. For X, enter handles. For Substack, enter a publication domain or an @handle for Notes. Each step may be limited to topics.
 
+**Learn from filters.** Under **What’s new → Learn from filters**, you can pause learning from manual hides or from muted words and ads independently. Hide a post with a full caption, then check similar posts on the same site. **Why?** shows the similarity score. **Forget sample** keeps the original hide. **Undo hide** on the original post removes both.
+
 ## Resource settings
 
 | Local semantic matching | Automatic analysis |
 | --- | --- |
-| Balanced | Visible items and a 300 px margin, batches of up to 3 |
+| Balanced | Visible items, plus a 300 px margin on X and Substack, batches of up to 3 |
 | Eco | Visible items, one at a time |
 | Text only | Skips model inference during browsing. Use this to reduce memory pressure. |
 

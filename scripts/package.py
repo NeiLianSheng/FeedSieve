@@ -26,6 +26,7 @@ def build():
 
     files = [ROOT / name for name in ("LICENSE", "THIRD_PARTY_NOTICES.md")]
     files += list((ROOT / "docs").glob("*.md"))
+    files.append(ROOT / "docs" / "instagram-filters.txt")
     files += list((ROOT / "docs/images").glob("*.png"))
     files += list(ROOT.glob("README*.md")) + [ROOT / "CONTRIBUTING.md"]
     files += [p for p in APP.iterdir() if p.is_file() and p.suffix in

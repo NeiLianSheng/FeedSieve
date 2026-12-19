@@ -11,13 +11,16 @@
   const subCard='[data-testid="post-preview"],[data-testid="post-card"],[data-testid="note"],[data-testid="feed-item"],.post-preview,.note-container,article,[role="article"]';
   const attachment='a[class*="postAttachment-"][href*="/p/"]';
   const subSignals=[postTitle,noteLink,attachment].join(',');
+  // Substack retains the previous route in a zero-width, inert surface.
+  // Do not use element width here: our own folded cards also have zero width.
+  const subInactive='[inert][class*="isHidden-"],[hidden]';
   const noteBody='[data-testid="note-body"],[class*="noteBody"],.note-body,.available-content,.restack-body,[class*="bodyMarkup"],.FeedProseMirror:not([contenteditable=true])';
   const previewTitle='[class*="previewCardContent-"] [class*="weight-semibold-"][class*="clamp-"],[class*="weight-medium-"][class*="clamp-"]';
   function substackCards(){
     if(/^\/(?:chat|messages|publish|settings|account|subscribe|p\/|@[^/]+\/note\/|home\/(?:post|note)\/)/i.test(location.pathname))return [];
     const cards=new Set();
     for(const signal of document.querySelectorAll(subSignals)){
-      if(signal.closest('nav,aside,footer,[contenteditable=true]'))continue;
+      if(signal.closest('nav,aside,footer,[contenteditable=true],'+subInactive))continue;
       let card=signal.closest(subCard);
       if(signal.matches(attachment) && (!card || !/^\/p\/[^/]/.test(signal.pathname)))continue;
       if(!card && signal.matches(postTitle)){
@@ -57,6 +60,11 @@
     if(!link || !xHost.test(link.hostname))return null;
     return link.pathname.match(/^\/(\w+)\/status\/(\d+)(?:\/|$)/);
   }
+  function xTimedLink(el){
+    const link=el.querySelector('a[href*="/status/"] time')?.closest('a');
+    if(link && xHost.test(link.hostname) && /^\/\w+\/status\/\d+\/?$/.test(link.pathname) &&
+       link.closest('article')===el && !link.closest('[data-testid="quoteTweet"],blockquote'))return link;
+  }
   function xToken(article,id,author,body){
     if(id)return 'p:'+id;
     // Carousel ad links can include tracking parameters that change on reload.
@@ -69,23 +77,273 @@
   function xCards(){
     if(/^\/(?:i\/(?:chat|messages)|messages|chat)(?:\/|$)/i.test(location.pathname))return [];
     const cards=new Set();
-    for(const el of document.querySelectorAll(classicTweet+',main [role="article"],main li > div > article')){
+    for(const el of document.querySelectorAll(classicTweet+',main [role="article"],main article')){
       let parent=el.parentElement;
       while(parent && !cards.has(parent))parent=parent.parentElement;
       if(parent || el.closest('aside,nav,[contenteditable="true"]'))continue;
       if(!el.matches(classicTweet)){
         if(el.matches('article')){
           // Standalone carousels have no permalink. Fold just the marked article.
-          if(el.parentElement.closest('article') || !xAdLink(el))continue;
+          if(el.parentElement.closest('article,[role="article"]') || (!xAdLink(el) && !xTimedLink(el)))continue;
         }else if(!xPermalink(el) || !has(el,':scope > article'))continue;
       }
       cards.add(el);
     }
     return Array.from(cards);
   }
+  const igHost=/^(?:www\.)?instagram\.com$/i;
+  const igPost=/^\/(?:([a-z0-9._]{1,30})\/)?(?:p|reels?|tv)\/([a-z0-9_-]{1,64})\/?$/i;
+  const igGrid='a[href*="/p/"],a[href*="/reel/"],a[href*="/tv/"]';
+  const igSkip='aside,nav,form,[contenteditable="true"],[role="textbox"],[role="navigation"],[role="complementary"]';
+  const igRoot=':is(main,[role="main"],[role="feed"],[role="dialog"])';
+  const igArticle='article,[role="article"]';
+  const igHome=()=>/^\/(?:feed\/?)?$/.test(location.pathname);
+  const igFallback=new Set();
+  // The suggestions sidebar nests tiny mutual-follower portraits (14 CSS px)
+  // whose original files can be 320px wide. Only count displayed media.
+  const igLarge=new WeakSet();
+  function igMedia(image){
+    if(image.tagName==='VIDEO')return true;
+    if(image.closest('[data-feedsieve-folded]'))return igLarge.has(image);
+    if(image.width<=100)return false;
+    igLarge.add(image);
+    return true;
+  }
+  function igTarget(node){
+    if(!igHome() || !node.closest?.(igRoot) || node.closest(igSkip+', [role="dialog"],'+igArticle))return;
+    // A media-only tile may have neither a timestamp nor a profile link yet.
+    // Restrict the fallback to the clicked media or its nearest overlay wrapper.
+    for(let el=node;el && !el.matches(igRoot);el=el.parentElement){
+      if(has(el,igArticle+',form,nav,aside,header,footer'))break;
+      const media=el.matches('img,video')?[el]:el.querySelectorAll('img,video');
+      if(!media.length)continue;
+      if(media.length===1 && !media[0].closest('header,ul,footer,a[href^="/stories/"]') &&
+         igMedia(media[0])){
+        igFallback.add(el);
+      }
+      break;
+    }
+  }
+  const igRedirect=a=>/^(?:www\.)?(?:instagram|facebook)\.com$/i.test(a.hostname) &&
+    /^\/ads\/ig_redirect(?:\/|$)/.test(a.pathname);
+  const igPermalink=a=>igHost.test(a.hostname) && igPost.test(a.pathname) && !a.pathname.startsWith('/reels/audio/');
+  function igProfile(a){
+    const m=a.pathname.match(/^\/([a-z0-9._]{1,30})(?:\/reels)?\/?$/i);
+    return igHost.test(a.hostname) && m && !/^(?:explore|reels|stories|direct|accounts|p|reel|tags|audio)$/i.test(m[1]) &&
+      !a.closest('ul,footer,form') &&
+      (FeedSieve.account(a.textContent)===m[1].toLowerCase() || a.closest('header') || a.querySelector('img'));
+  }
+  // Some home layouts have a stack of divs instead of article elements.
+  // Stop at the first self-contained media card, never a whole feed or two posts.
+  function igContainer(anchor){
+    for(let el=anchor.parentElement;el && !el.matches(igRoot);el=el.parentElement){
+      if(has(el,igArticle+',[role="feed"],nav,aside'))break;
+      if(!has(el,'video,img'))continue;
+      const links=Array.from(el.querySelectorAll('a[href]'));
+      const posts=new Set(links.filter(igPermalink).map(a=>a.pathname.match(igPost)[2]));
+      if(posts.size>1 || el.querySelectorAll('time').length>1 ||
+        new Set(links.filter(igProfile).map(a=>a.pathname.split('/')[1])).size>1)break;
+      const videos=el.querySelectorAll('video');
+      if(videos.length>1 && !posts.size)break;
+      // Ignore avatars, even when the profile link and timestamp share a wrapper.
+      if(!videos.length && !Array.from(el.querySelectorAll('img')).some(img=>{
+        const a=img.closest('a[href]');
+        return (!a || !igProfile(a)) && (posts.size || igMedia(img));
+      }))continue;
+      if(posts.size || links.some(igRedirect) || links.some(igProfile))return el;
+    }
+  }
+  function igCards(){
+    const path=location.pathname;
+    if(!igHome())igFallback.clear();
+    if(/^\/(?:direct|accounts|settings|stories|emails|challenge|notifications|create|your_activity|privacy|about)(?:\/|$)/i.test(path))return [];
+    const cards=new Set();
+    for(const el of document.querySelectorAll(igRoot+' :is('+igArticle+')'+(igHome()?',article,[role="article"]':''))){
+      if(!el.closest(igSkip) && !el.parentElement.closest(igArticle))cards.add(el);
+    }
+    if(igHome()){
+      for(const a of document.querySelectorAll(igRoot+' a[href]')){
+        if(a.closest(igArticle+','+igSkip+', [role="dialog"]') || !(igPermalink(a)||igRedirect(a)||igProfile(a)))continue;
+        const card=igContainer(a);
+        if(card)cards.add(card);
+      }
+      for(const el of igFallback){
+        if(!el.isConnected || el.closest(igArticle+','+igSkip) ||
+           Array.from(cards).some(card=>card.contains(el)||el.contains(card)))igFallback.delete(el);
+        else cards.add(el);
+      }
+    }
+    if(/^\/reels(?:\/|$)/.test(path)){
+      // The current video URL belongs to only one of several preloaded slides.
+      for(const video of document.querySelectorAll(igRoot+' video')){
+        if(video.closest('article,[role="article"],'+igSkip))continue;
+        const slide=igContainer(video) || video.closest('main > div[tabindex="-1"] > div');
+        if(slide && slide.querySelectorAll('video').length===1)cards.add(slide);
+      }
+    }else if(!igHome() && !igPost.test(path)){
+      for(const el of document.querySelectorAll(igRoot+' :is('+igGrid+')')){
+        if(!el.closest('article,[role="article"],'+igSkip) && igHost.test(el.hostname) &&
+           igPost.test(el.pathname) && has(el,'img,video'))cards.add(el);
+      }
+    }
+    return [...cards].filter(card=>{
+      for(let p=card.parentElement;p;p=p.parentElement)if(cards.has(p))return false;
+      return true;
+    });
+  }
+  let igSponsored=new Set();
+  function igRead(el){
+    const grid=el.matches('a[href]');
+    const reel=!grid && /^\/reels(?:\/|$)/.test(location.pathname);
+    const links=grid?[el]:Array.from(el.querySelectorAll('a[href]'));
+    const own=links.filter(a=>igHost.test(a.hostname));
+    const permalink=own.find(a=>a.querySelector('time') && igPermalink(a)) || own.find(igPermalink);
+    const post=permalink?.pathname.match(igPost) ||
+      (!reel && (el.closest('[role="dialog"]') || !document.querySelector('[role="dialog"] article')) &&
+        location.pathname.match(igPost));
+    const profile=own.find(a=>igProfile(a) && !el.querySelector('section + div')?.contains(a));
+    const author=FeedSieveBlocks.handle(post?.[1] || profile?.pathname.split('/')[1],'instagram');
+    const body=grid?null:el.querySelector('h1,[data-testid="post-caption"]') ||
+      Array.from(el.querySelectorAll(reel?'div[dir="auto"]':'section + div span[dir="auto"],span[dir="auto"][lang],span[dir="auto"]:has(> a[href^="/explore/tags/"])'))
+        .find(n=>!n.closest('a,button,[role="button"],header,form,ul,[contenteditable="true"]') && n.textContent.trim());
+    const copy=body?.textContent.trim()||'';
+    const domains=[...new Set(links.filter(a=>!a.closest('ul,footer,form')).map(a=>FeedSieveBlocks.linkDomain(a,'instagram')).filter(Boolean))];
+    const badges=new Set();
+    if(!grid){
+      if(links.some(a=>igRedirect(a) && !a.closest('ul,form,footer')))badges.add('adlink');
+      const media=el.querySelector('video,img:not(a img)');
+      for(const n of el.querySelectorAll('span,[data-testid="sponsored"],[aria-label]')){
+        if(n.closest('a,button,ul,form,footer,h1,[data-testid="post-caption"]') || body?.contains(n))continue;
+        if(!n.closest('header,[data-testid="sponsored"]') &&
+           (!media || !(n.compareDocumentPosition(media)&Node.DOCUMENT_POSITION_FOLLOWING)))continue;
+        const s=FeedSieve.norm(n.getAttribute('aria-label')||n.textContent).replace(/\s/g,'');
+        if(igSponsored.has(s)||/^(?:广告|廣告|赞助内容|贊助內容|赞助|贊助|sponsored|ad|広告|광고)$/.test(s))badges.add('sponsored');
+        if(/^(?:为你推荐|為你推薦|为您推荐|為您推薦|推荐内容|推薦內容|suggestedforyou)$/.test(s))badges.add('suggested');
+      }
+    }
+    const ad=badges.has('sponsored') || badges.has('adlink');
+    const id=post?.[2];
+    let token=id?'p:'+id:undefined;
+    if(!id && reel && author && copy.length>=16){
+      token='a:'+FeedSieve.rep.hash(JSON.stringify([author,FeedSieve.norm(copy)]));
+    }
+    if(!token){
+      const image=el.matches('img[src]')?el:Array.from(el.querySelectorAll('img[src]')).find(n=>{
+        const a=n.closest('a[href]');
+        return !n.closest('header,ul,footer') && !(a && (a.pathname.startsWith('/stories/') || igProfile(a))) &&
+          igMedia(n);
+      });
+      const src=el.poster || el.querySelector('video[poster]')?.poster || image?.src;
+      if(src && /^https:/.test(src))token='a:'+FeedSieve.rep.hash(new URL(src).pathname);
+    }
+    return {id,token,text:copy,author,domains,ad,badges};
+  }
+  // On unfamiliar sites, start with the right-clicked block. Only revisit other
+  // blocks when this host has saved hides or rules. Never index an entire page as one item.
+  const webCard='article,[role="article"],[role="listitem"],li,.post,.feed-item,.card,[data-post-id]';
+  const webPart='p,blockquote,figure,pre,h1,h2,h3,h4,h5,h6,a[href],img,video';
+  const webSkip='form,nav,aside,footer,[role="navigation"],[role="dialog"],[role="textbox"],[contenteditable]:not([contenteditable="false"]),input,textarea,select,button,[aria-hidden="true"]';
+  const webLoose='div[dir="auto"],div[class*="title" i],div[class*="content" i],div[class*="text" i],span[dir="auto"]';
+  const webSelector=webCard+','+webPart+','+webLoose;
+  let webTarget;
+  function webBlock(node){
+    if(!node?.closest || node.closest(webSkip))return;
+    const card=node.closest(webCard);
+    // Do not collapse a long article or a whole list to hide one paragraph.
+    if(card && !card.querySelector('form,input,textarea,[contenteditable],'+webCard) &&
+       card.textContent.length<=4500)return card;
+    const part=node.closest('p,blockquote,figure,pre,h1,h2,h3,h4,h5,h6') || node.closest('a[href]') || node.closest('img,video');
+    if(part && !has(part,'form,input,textarea,[contenteditable]'))return part;
+    const loose=node.closest('div,span');
+    if(loose && loose.childElementCount===0 && loose.textContent.trim())return loose;
+  }
+  function webCards(active,adFeed){
+    const cards=new Set();
+    if(webTarget?.isConnected && webBlock(webTarget)===webTarget)cards.add(webTarget);
+    else webTarget=null;
+    if(active || adFeed){
+      // A sponsored card alone only enables comparison with other cards.
+      const selectors=active?[webSelector,'main div:not(:has(*)),main span:not(:has(*)),body > div:not(:has(*)),body > span:not(:has(*))']:[webCard];
+      for(const selector of selectors){
+        if(cards.size>=600)break;
+        for(const el of document.querySelectorAll(selector)){
+          if(cards.size>=600)break;
+          const block=webBlock(el);
+          if(block)cards.add(block);
+        }
+      }
+    }
+    return [...cards];
+  }
+  function webRead(el){
+    const title=text(el,'[itemprop="headline"],h1,h2,h3,h4');
+    const body=text(el,'[itemprop="articleBody"],.post-content,.entry-content,.summary');
+    const copy=(body?[title,body].filter(Boolean).join(' '):el.textContent).trim().slice(0,4500);
+    const author=text(el,'[rel="author"],[itemprop="author"],.author,.byline,[data-author]') ||
+      el.getAttribute('data-author') || '';
+    const link=el.matches('a[href]')?el:el.querySelector('a[rel="bookmark"],h2 a[href],h3 a[href],a[href]');
+    const media=el.matches('img,video')?el:el.querySelector('img,video');
+    let path='';
+    try{
+      const src=link?.href || media?.currentSrc || media?.src;
+      if(src && /^https?:/.test(src)){const u=new URL(src);path=u.origin+u.pathname;}
+    }catch{}
+    const id=el.getAttribute('data-post-id');
+    const identity=id?['post',id]:[FeedSieve.account(author),FeedSieve.norm(copy),path];
+    const token=(id || copy || path)?'a:'+FeedSieve.rep.hash(JSON.stringify(identity)):undefined;
+    const domains=[...new Set(Array.from(el.matches('a[href]')?[el]:el.querySelectorAll('a[href]'),
+      a=>FeedSieveBlocks.linkDomain(a,'web')).filter(Boolean))];
+    return {id,author,text:copy,token,domains};
+  }
+  // Rebuild the evidence on each feed pass. Never persist DOM, page-authored
+  // selectors or previous body nodes across a route change or card reuse.
+  const fallbackBody='p,[itemprop="articleBody"],[lang][dir="auto"]';
+  const fallbackSkip='header,footer,nav,aside,form,button,a,blockquote,ul,ol,[hidden],[inert],'+
+    '[role="button"],[role="textbox"],[role="link"],[contenteditable],[data-testid="quoteTweet"]';
+  function recoverLayout(nodes,rows,site){
+    const groups=new Map();
+    for(const el of nodes.slice(0,200)){
+      const row=rows.get(el),item=row.item;
+      if(!item.id || item.protected || item.text || !el.matches('article,[role="article"]'))continue;
+      if(site==='substack' && !el.querySelector(noteLink))continue;
+      if(site==='instagram' && !el.querySelector(igGrid))continue;
+      const candidates=[];
+      for(const body of el.querySelectorAll(fallbackBody)){
+        if(body.closest('article,[role="article"]')!==el || body.closest(fallbackSkip) ||
+           body.querySelector('a,button,time,input,textarea,img,video,[contenteditable],'+fallbackBody))continue;
+        const value=body.textContent.trim();
+        if(value.length<12 || value.length>600 || !/\p{L}/u.test(value))continue;
+        candidates.push(body);
+        if(candidates.length>1)break;
+      }
+      if(candidates.length!==1)continue;
+      const body=candidates[0],path=[];
+      for(let p=body;p!==el && path.length<=8;p=p.parentElement)path.push(p.tagName);
+      if(path.length>8)continue;
+      const shape=path.join('/')+'/'+body.matches('[lang][dir="auto"]');
+      if(!groups.has(shape))groups.set(shape,{ids:new Set(),entries:[]});
+      const group=groups.get(shape);
+      group.ids.add(item.id);
+      group.entries.push([row,body.textContent.trim()]);
+    }
+    for(const group of groups.values()){
+      if(group.ids.size<2)continue;
+      for(const [row,text] of group.entries){
+        row.native=row.item;
+        row.item={...row.item,text};
+      }
+    }
+  }
   const adapters = {
+    web:{selector:webSelector,cards:webCards,read:webRead,target(node){webTarget=webBlock(node);},
+      isCard:el=>el.matches(webCard) && webBlock(el)===el},
+    instagram:{
+      selector:'article,[role="article"],video,img,[role="feed"],a[href*="/ads/ig_redirect"],'+igGrid,
+      cards:igCards,read:igRead,target:igTarget,
+      labels(list){igSponsored=new Set(list.map(s=>FeedSieve.norm(s).replace(/\s/g,'')));}
+    },
     substack:{
-      selector:subCard+','+subSignals,
+      selector:subCard+','+subSignals,inactive:subInactive,
       cards:substackCards,
       read(el){
         const note=el.querySelector(noteLink);
@@ -120,13 +378,14 @@
       selector:xSelector,
       cards:xCards,
       read(el) {
-        const classic=el.matches(classicTweet);
+        const timed=el.matches('article') && !el.matches(classicTweet) && xTimedLink(el);
+        const classic=el.matches(classicTweet) || !!timed;
         const article=el.matches('article')?el:el.querySelector(':scope > article');
         const disclosure=xAdLink(article);
         let id,author;
         if(classic){
           const name=el.querySelector('[data-testid="User-Name"]');
-          const link=name?.querySelector('a[href*="/status/"]') || el.querySelector('time')?.closest('a') || el.querySelector('a[href*="/status/"]');
+          const link=timed || name?.querySelector('a[href*="/status/"]') || el.querySelector('time')?.closest('a') || el.querySelector('a[href*="/status/"]');
           id=link?.pathname.match(/\/status\/(\d+)/)?.[1];
           author=name?.querySelector('a[href^="/"]')?.pathname.split('/')[1] || name?.textContent.match(/@(\w+)/)?.[1]
             || link?.pathname.match(/^\/(\w+)\/status\//)?.[1];
@@ -141,7 +400,7 @@
         const own=node=>node.closest('article')===article && !node.closest('[data-testid="quoteTweet"]');
         const body=Array.from(article.querySelectorAll(classic?'[data-testid="tweetText"]':'[data-testid="tweetText"],div[lang][dir="auto"]')).find(own);
         const domains=[...new Set(Array.from(article.querySelectorAll('a[href]')).filter(own)
-          .map(FeedSieveBlocks.linkDomain).filter(Boolean))];
+          .map(link=>FeedSieveBlocks.linkDomain(link,'x')).filter(Boolean))];
         const links=Array.from(body?.querySelectorAll('a[href]') || [])
           .filter(a=>/^https?:$/.test(a.protocol) && (!/^(?:www\.)?(?:x|twitter)\.com$/.test(a.hostname) || a.pathname.includes('/status/')))
           .map(a=>a.href);
@@ -160,7 +419,7 @@
       selector:'shreddit-post,shreddit-ad-post,.thing.link',
       read(el) {
         const old = el.matches('.thing');
-        return {id:el.id || el.getAttribute('data-fullname'),
+        return {id:el.getAttribute('data-fullname') || el.getAttribute('id') || el.getAttribute('permalink'),
           author:el.getAttribute(old?'data-author':'author') || text(el,'a.author'),
           text:[el.getAttribute('post-title') || text(el,'[slot="title"],a.title,h1,h2'),
             text(el,'[slot="text-body"],.usertext-body')].join(' ').trim(),
@@ -203,7 +462,7 @@
         }
         const a = el.querySelector('a.j_th_tit,.threadlist_title a');
         return {id:a?.pathname,text:readFields(el,'a.j_th_tit,.threadlist_title a','.threadlist_abs'),
-          author:text(el,'.frs-author-name,.tb_icon_author a'),
+          author:text(el,'.frs-author-name,.tb_icon_author a,a.tb_icon_author'),
           ad:el.matches('.threadlist_ad,.j_thread_list_ad') || marked(el,'.ad_tag,.threadlist_rep_num')};
       }
     },
@@ -225,8 +484,6 @@
       }
     }
   };
-  const hosts = {'x.com':'x','twitter.com':'x','reddit.com':'reddit','weibo.com':'weibo',
-    'zhihu.com':'zhihu','tieba.baidu.com':'tieba','v2ex.com':'v2ex','news.ycombinator.com':'hn'};
-  const key = FeedSieve.discovery.supported(location.hostname)?'substack':hosts[location.hostname.replace(/^(?:www|mobile|old)\./,'')];
-  Object.assign(FeedSieve,{key,adapter:adapters[key]});
+  const key=FeedSieveBlocks.siteForHost(location.hostname)||'web';
+  Object.assign(FeedSieve,{key,adapter:adapters[key],recoverLayout});
 })();

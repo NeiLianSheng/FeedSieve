@@ -3,7 +3,7 @@
     "message": "净读 · FeedSieve"
   },
   "extensionDescription": {
-    "message": "在 X 和 Substack 折叠重复转述，标出新数据和不同观点，发现值得关注的作者。也支持常用论坛，内容在本机处理。"
+    "message": "在普通网页右键屏蔽内容，在 X 和 Substack 识别重复转述、查看新增信息，发现值得关注的作者。过滤在本机完成。"
   },
   "actionTitle": {
     "message": "净读 · 信息流过滤"

@@ -170,26 +170,41 @@
     prior.set(b,score);
     return score;
   }
+  // Use the same checks for temporary comparisons and saved examples. Persist
+  // only the comparison keys, never the caption, link or named entities.
+  const eventKey=t=>t.replace(/cancell?ed/g,'取消').replace(/postponed/g,'推迟').replace(/delayed/g,'延迟')
+    .replace(/confirmed/g,'已确认').replace(/fixed/g,'修复').replace(/update[ds]?/g,'更新')
+    .replace(/evidence/g,'证据').replace(/study/g,'研究').replace(/report/g,'报告');
+  const tagKey=t=>(t.match(/@[\w]{1,15}|\b(?:usd|eur|gbp|cny|jpy)\b|[$¥€£]/gi)||[]).sort().join(',');
+  const up=/增加|上涨|上升|提升|增长|提高|上调|涨价|翻倍|开放|允许|支持|扩大|上昇|増加|\b(?:increas\w*|up|rise|rises|rose|grow\w*|grew|gains?|higher|allow\w*|expand\w*|open\w*)\b/i;
+  const down=/减少|降低|下降|下调|下跌|收缩|关闭|禁止|反对|缩减|減少|下落|\b(?:decreas\w*|drop\w*|down|fell|fall\w*|declin\w*|lower|ban\w*|clos\w*|reduc\w*)\b/i;
   function semanticGuard(a,b){
     if(a.extra||b.extra)return '媒体或截断';
     if(a.nums!==b.nums)return '数字变化';
     if(a.links!==b.links)return '来源变化';
     if(a.names.some(w=>!b.names.includes(w)) && b.names.some(w=>!a.names.includes(w)))return '可能涉及不同实体';
     if(a.signals[0] || b.signals[0])return '否定或疑问';
-    const event=t=>t.replace(/cancell?ed/g,'取消').replace(/postponed/g,'推迟').replace(/delayed/g,'延迟')
-      .replace(/confirmed/g,'已确认').replace(/fixed/g,'修复').replace(/update[ds]?/g,'更新')
-      .replace(/evidence/g,'证据').replace(/study/g,'研究').replace(/report/g,'报告');
-    if(event(a.signals[1])!==event(b.signals[1]) || event(a.signals[2])!==event(b.signals[2]))return '进展或材料有变化';
+    if(eventKey(a.signals[1])!==eventKey(b.signals[1]) || eventKey(a.signals[2])!==eventKey(b.signals[2]))return '进展或材料有变化';
     const caution=/否定|推翻|澄清|反驳|被迫|辟谣|谣言|但是|然而|あくまで|ません|ない|反対|아니|않|반대|\b(?:nein|nicht|kein|never|nunca|sin|pas|aucun|non|ni|нет|не|sem|denied|rejects?|refutes?|unlikely|allegedly|rumou?rs?|instead|except|unless|yet)\b/iu;
     if(caution.test(a.core)||caution.test(b.core))return '可能存在限定或反驳';
-    const tags=t=>(t.match(/@[\w]{1,15}|\b(?:usd|eur|gbp|cny|jpy)\b|[$¥€£]/gi)||[]).sort().join(',');
-    if(tags(a.core)!==tags(b.core))return '账号或金额单位不同';
-    const up=/增加|上涨|上升|提升|增长|提高|上调|涨价|翻倍|开放|允许|支持|扩大|上昇|増加|\b(?:increas\w*|up|rise|rises|rose|grow\w*|grew|gains?|higher|allow\w*|expand\w*|open\w*)\b/i;
-    const down=/减少|降低|下降|下调|下跌|收缩|关闭|禁止|反对|缩减|減少|下落|\b(?:decreas\w*|drop\w*|down|fell|fall\w*|declin\w*|lower|ban\w*|clos\w*|reduc\w*)\b/i;
+    if(tagKey(a.core)!==tagKey(b.core))return '账号或金额单位不同';
     if((up.test(a.core)&&down.test(b.core))||(up.test(b.core)&&down.test(a.core)))return '变化方向不同';
     const size=s=>s.replace(/\s/g,'').length;
     if(Math.max(size(a.core),size(b.core))>3.7*Math.min(size(a.core),size(b.core)))return '篇幅差异较大';
     return '';
+  }
+  const guardCache=new WeakMap();
+  function learningKey(item){
+    if(!guardCache.has(item))guardCache.set(item,makeKey(item));
+    return guardCache.get(item);
+  }
+  function makeKey(item){
+    if(item.protected || !eligible(item))return;
+    const f=features(item);
+    if(semanticGuard(f,f))return;
+    const key=F.rep.hash(JSON.stringify([f.nums,f.links,[...(item.domains||[])].sort(),
+      f.signals.slice(1).map(eventKey),tagKey(f.core),up.test(f.core),down.test(f.core),[...f.names].sort()]));
+    return {key,size:f.core.replace(/\s/g,'').length};
   }
   function decode(data){
     if(!data)return null;
@@ -334,5 +349,5 @@
     }
     return {analyze,remember,clear:()=>history.clear()};
   }
-  F.X={timeline,graph,handle,identity,describe,compare,features,eligible,decode,cosine,semanticGuard};
+  F.X={timeline,graph,handle,identity,describe,compare,features,eligible,decode,cosine,semanticGuard,learningKey};
 })();

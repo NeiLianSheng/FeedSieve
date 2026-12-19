@@ -1,0 +1,8 @@
+! FeedSieve • Instagram
+! Preview in Settings > Filters > Instagram. Remove any unwanted lines.
+! 为你推荐 / Suggested posts
+instagram.com##article:has-text(Suggested for you)
+! 赞助标签 / Sponsorship labels
+instagram.com##article:has-text(Sponsored)
+! 广告跳转链接 / Ad redirects
+instagram.com##article:has(a[href*="/ads/ig_redirect"])

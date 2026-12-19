@@ -12,7 +12,7 @@ const json = file => JSON.parse(read(file));
 const manifest = json(join(app, 'manifest.json'));
 assert.equal(manifest.manifest_version, 3);
 assert.equal(manifest.version, json(join(root, 'package.json')).version);
-assert.deepEqual(manifest.permissions, ['storage', 'contextMenus']);
+assert.deepEqual(manifest.permissions, ['storage', 'contextMenus', 'alarms']);
 const files = [manifest.action.default_popup, manifest.background.service_worker,
   manifest.options_page, ...Object.values(manifest.icons),
   ...manifest.content_scripts.flatMap(group => [...group.css, ...group.js])];

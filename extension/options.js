@@ -11,8 +11,11 @@ function page(){
 function test(){
   const site=$('testNetwork').value;
   const item={author:$('testAuthor').value,text:$('testText').value};
-  const {reason,note,split}=site==='x'?F.X.timeline(config).analyze([item])[0]:F.evaluate(config,site)(item);
-  const label=!config.enabled || config.offSites.includes(site)?t('过滤已停用'):
+  const web=site.startsWith('web:');
+  const {reason,note,split}=web?F.webJudge(config,site.slice(4))(item):
+    site==='x'?F.X.timeline(config).analyze([item])[0]:F.evaluate(config,site)(item);
+  const off=web?!F.webSettings(config,site.slice(4)).enabled:config.offSites.includes(site);
+  const label=!config.enabled || off?t('过滤已停用'):
     reason?t('折叠 · ')+t(reason):t('保留');
   $('result').textContent=[label,split?t('视角有分歧'):'',note].filter(Boolean).join('\n');
   $('result').classList.toggle('fold',!!reason);
@@ -64,15 +67,80 @@ function drawTrust(){
     $('peers').append(panel);
   }
 }
+// Translate only known filter shapes to local identifiers. Never evaluate a
+// selector, regular expression, scriptlet or style from a third-party list.
+function igFilter(line){
+  const parts=line.match(/^(?:www\.)?instagram\.com##([^{}]+?)(?::style\([^{}]*\))?$/i);
+  if(!parts)return;
+  const s=parts[1];
+  if(/^article:has\(a\[href\*=["']\/?ads\/ig_redirect["']\]\)$/.test(s))return 'adlink';
+  const label=s.match(/^article:has-text\(([^()]*)\)$/) ||
+    s.match(/^(?:span|div):has-text\(([^()]*)\):upward\(article\)$/) ||
+    s.match(/^article:has\((?:span|div):has-text\(([^()]*)\)\)$/);
+  if(!label)return;
+  const literal=label[1].replace(/^\/(?:\^|\\n)(.+)(?:\$|\\n)\/i?$/,'$1');
+  if(/^(?:Suggested for you|为你推荐|為你推薦)$/i.test(literal))return 'suggested';
+  if(/^(?:Sponsored|广告|廣告|赞助内容|贊助內容)$/i.test(literal))return 'sponsored';
+}
+function previewIg(){
+  const existing=config.instagramRules;
+  const seen=new Set(existing.filter(r=>r.kind==='igBadge').map(r=>r.value));
+  const add=[];
+  let skipped=0,duplicate=0;
+  for(const raw of $('igText').value.split(/\r?\n/)){
+    const line=raw.trim();
+    if(!line || line.startsWith('!') || line.startsWith('[Adblock'))continue;
+    const value=line.length<=1024 && igFilter(line);
+    if(!value)skipped++;
+    else if(seen.has(value))duplicate++;
+    else {seen.add(value);add.push({kind:'igBadge',value});}
+  }
+  const full=existing.length+add.length>300;
+  $('igInfo').textContent=[t('新增 {0} 条，重复 {1} 条，跳过 {2} 条',add.length,duplicate,skipped),
+    ...add.map(FeedSieveBlocks.describe),full?t('规则数量已达上限，请先在设置中移除旧规则。'):''].filter(Boolean).join(' · ');
+  $('igApply').disabled=!add.length || full;
+  return full?[]:add;
+}
+$('igExample').onclick=()=>{
+  $('igText').value='instagram.com##article:has-text(Suggested for you)';
+  previewIg();
+};
+$('igLoad').onclick=()=>$('igFile').click();
+$('igFile').onchange=async()=>{
+  const file=$('igFile').files[0];
+  $('igFile').value='';
+  if(!file)return;
+  $('igText').value='';
+  previewIg();
+  if(file.size>1024*1024)return toast(t('文件不能超过 1 MB'));
+  try{$('igText').value=await file.text();previewIg();}
+  catch{toast(t('无法读取规则文件'));}
+};
+$('igText').oninput=previewIg;
+$('igApply').onclick=async()=>{
+  const add=previewIg();
+  if(!add.length || $('ruleSite').value!=='instagram')return;
+  $('igApply').disabled=true;
+  const result=await chrome.runtime.sendMessage({type:'importIg',rules:add}).catch(()=>false);
+  if(result===true)$('igText').value='';
+  previewIg();
+  toast(result===true?t('已导入 {0} 条 Instagram 规则',add.length):t('未能保存，请重试。'));
+};
 function renderPostRules(){
-  const rules=config.xRules.filter(FeedSieveBlocks.valid);
+  const site=$('ruleSite').value;
+  $('igImport').hidden=site!=='instagram';
+  if(site==='instagram')previewIg();
+  const rules=(config[site+'Rules']||[]).filter(rule=>FeedSieveBlocks.valid(rule,site));
+  const count=config[site+'Hidden']?.length||0;
+  $('hiddenCount').textContent=t('本机已屏蔽 {0} 条，最多保留最近 500 条。',count);
+  $('clearHidden').disabled=!count;
   $('xRules').replaceChildren(...rules.map(rule=>{
     const entry=node('div','entry flex');
     const label=node('span','grow',FeedSieveBlocks.describe(rule));
     label.title=rule.value;
     const remove=node('button','',t('撤销规则'));
     remove.onclick=async()=>{
-      const ok=await chrome.runtime.sendMessage({type:'setXRule',rule,hide:false}).catch(()=>false);
+      const ok=await chrome.runtime.sendMessage({type:'setRule',site,rule,hide:false}).catch(()=>false);
       toast(ok===true?t('已撤销这条规则'):t('未能保存，请重试。'));
     };
     entry.append(label,remove);
@@ -80,13 +148,130 @@ function renderPostRules(){
   }));
   if(!rules.length)$('xRules').append(node('small','',t('还没有右键屏蔽规则')));
 }
+let editingSite=null;
+function editSite(site){
+  editingSite=site;
+  $('siteTitle').textContent=site?t('编辑网站'):t('添加网站');
+  $('siteName').value=site?.name||'';
+  $('siteAddress').value=site?.host||'';
+  $('siteWords').value=site?.words.join('\n')||'';
+  $('siteError').textContent='';
+  $('siteEditor').showModal();
+  $('siteAddress').focus();
+}
+$('addSite').onclick=()=>editSite(null);
+$('cancelSite').onclick=()=>$('siteEditor').close();
+$('siteEditor').onclose=()=>{$('siteForm').reset();editingSite=null;};
+function siteHost(raw){
+  const value=raw.trim();
+  if(!value || /[\s\\*]/.test(value) || value.startsWith('/'))return '';
+  try{
+    const url=new URL(value.includes('://')?value:'https://'+value);
+    if(!/^https?:$/.test(url.protocol) || url.username || url.password)return '';
+    const host=url.hostname.replace(/\.$/,'');
+    if(host.startsWith('['))return host;
+    return host.length<=253 && (host==='localhost'||host.includes('.')) &&
+      host.split('.').every(s=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(s))?host:'';
+  }catch{return '';}
+}
+$('siteForm').onsubmit=async e=>{
+  e.preventDefault();
+  const error=msg=>{$('siteError').textContent=msg;};
+  const host=siteHost($('siteAddress').value);
+  if(!host)return error(t('请输入有效的 HTTP 或 HTTPS 网址或域名'));
+  const builtin=FeedSieveBlocks.siteForHost(host);
+  if(builtin)return error(t('此域名已由内置平台 {0} 管理',t(F.sites[builtin][0])));
+  const name=$('siteName').value.trim();
+  const words=[...new Set($('siteWords').value.split('\n').map(F.norm).filter(Boolean))];
+  if(words.length>100 || words.some(w=>w.length>64))return error(t('最多 100 个词，每个不超过 64 个字符'));
+  const sites=config.customSites;
+  const current=editingSite && sites.find(s=>s.host===editingSite.host);
+  if(editingSite && !current)return error(t('网站已被删除，请重新添加'));
+  if(sites.some(s=>s.host===host && s!==current))return error(t('该网站已存在，请直接编辑'));
+  const item={name,host,words,enabled:current?.enabled??true};
+  const customSites=current?sites.map(s=>s===current?item:s):[item,...sites];
+  $('saveSite').disabled=true;
+  if(await save({customSites},t('已保存网站')))$('siteEditor').close();
+  else error(t('保存失败，请检查扩展存储空间'));
+  $('saveSite').disabled=false;
+};
+function drawCustomSites(){
+  const sites=config.customSites;
+  $('customSites').replaceChildren();
+  if(!sites.length)$('customSites').append(node('small','empty',t('添加常用网站，单独设置开关和屏蔽词。')));
+  for(const site of sites){
+    const line=node('div','row'),info=node('div','grow');
+    info.append(node('strong','',site.name||site.host),
+      node('small','',[site.name?site.host:'',t('{0} 个本站屏蔽词',site.words.length)].filter(Boolean).join(' · ')));
+    const edit=node('button','',t('编辑')),remove=node('button','remove',t('删除'));
+    edit.onclick=()=>editSite(site);
+    remove.onclick=()=>{
+      if(confirm(t('删除 {0} 和本站屏蔽词？网站将回到「其他网站」，原有右键规则仍保留。',site.host)))
+        save({customSites:config.customSites.filter(s=>s.host!==site.host)},t('已删除网站'));
+    };
+    const power=toggle(site.host,site.enabled,async enabled=>{
+      if(!await save({customSites:config.customSites.map(s=>s.host===site.host?{...s,enabled}:s)}))power.checked=!enabled;
+    });
+    line.append(info,edit,remove,power);
+    $('customSites').append(line);
+  }
+  for(const id of ['testNetwork','ruleSite']){
+    const select=$(id),previous=select.value;
+    const wasCustom=select.selectedOptions[0]?.hasAttribute('data-custom');
+    for(const option of [...select.options])if(option.value.startsWith('web:'))option.remove();
+    const hosts=new Map(sites.map(s=>['web:'+s.host,s.name?s.name+' · '+s.host:s.host]));
+    const custom=new Set(hosts.keys());
+    if(id==='ruleSite'){
+      const add=site=>{
+        if(site?.startsWith('web:') && FeedSieveBlocks.validScope(site) && !hosts.has(site))hosts.set(site,site.slice(4));
+      };
+      add(initialSite);
+      // Keep the current rule editor on the same host after undoing its last
+      // hide, but drop a deleted custom entry if it has no independent rules.
+      if(!wasCustom)add(previous);
+      for(const k of Object.keys(config))if(/^web:.*(?:Rules|Hidden)$/.test(k))add(k.replace(/(?:Rules|Hidden)$/,''));
+    }
+    for(const [value,title] of hosts){
+      const option=new Option(title,value);
+      option.toggleAttribute('data-custom',custom.has(value));
+      select.add(option);
+    }
+    if(hosts.has(previous))select.value=previous;
+  }
+}
+function drawAdguard(){
+  const {igAuto,igLabels,igRemoved,igUpdated,igFailed}=config;
+  $('agSwitch').replaceChildren();
+  if(!igRemoved)$('agSwitch').append(row(t('自动更新'),t('全站广告元素与 Instagram 赞助标签'),null,igAuto,
+    enabled=>save({igAuto:enabled})));
+  $('agUpdate').hidden=igRemoved || !igAuto;
+  $('agRestore').hidden=!igRemoved;
+  $('agRemove').hidden=igRemoved;
+  $('agState').textContent=igRemoved?t('已移除，不再连接规则源'):
+    [igFailed?t('更新失败，保留现有规则'):'',igUpdated?
+      t('{0} 条元素规则 · {1} 个赞助标签 · 上次更新 {2}',config.agCount,igLabels.length,new Date(igUpdated).toLocaleString(FeedSieveI18n.language)):
+      t('尚无本地规则缓存')].filter(Boolean).join(' · ');
+}
+$('agUpdate').onclick=async()=>{
+  $('agUpdate').disabled=true;
+  $('agState').textContent=t('正在更新…');
+  const ok=await chrome.runtime.sendMessage({type:'updateIg'}).catch(()=>false);
+  $('agUpdate').disabled=false;
+  drawAdguard();
+  toast(ok?t('规则已更新'):t('更新失败，保留现有规则'));
+};
+$('agRemove').onclick=()=>{
+  if(confirm(t('移除 AdGuard 并清空下载的规则？个人规则和内置过滤仍保留。')))
+    save({...FeedSieveAds.empty(),igAuto:false,igRemoved:true,igLabels:[],igUpdated:0,igFailed:false});
+};
+$('agRestore').onclick=()=>save({igRemoved:false,igAuto:true});
 function render(languageOnly=false){
   localizePage(config.language);
+  drawAdguard();
+  drawCustomSites();
   renderPostRules();
-  $('hiddenCount').textContent=t('本机已屏蔽 {0} 条，最多保留最近 500 条。',config.xHidden.length);
-  $('clearHidden').disabled=!config.xHidden.length;
-  for(const id of ['network','testNetwork']){
-    for(const option of $(id).options)option.textContent=t(F.sites[option.value][0]);
+  for(const id of ['network','testNetwork','ruleSite']){
+    for(const option of $(id).options)if(F.sites[option.value])option.textContent=t(F.sites[option.value][0]);
   }
   if($('preview').open)drawPreview();
   drawRules();
@@ -178,16 +363,37 @@ async function listAuthors(){
   };
 }
 for(const [k,[label]] of Object.entries(F.sites)){
-  for(const id of ['network','testNetwork']) $(id).add(new Option(label,k));
+  if(k!=='web')for(const id of ['network','testNetwork','ruleSite']) $(id).add(new Option(label,k));
 }
 addEventListener('hashchange',page);
-$('clearHidden').onclick=()=>{
-  if(confirm(t('撤销全部单帖屏蔽？其他过滤规则仍会生效。')))save({xHidden:[]},t('已撤销全部单帖屏蔽'));
+$('ruleSite').onchange=renderPostRules;
+$('clearHidden').onclick=async()=>{
+  const site=$('ruleSite').value;
+  if(!confirm(t('撤销全部单帖屏蔽？其他过滤规则仍会生效。')))return;
+  const ok=await chrome.runtime.sendMessage({type:'clearHidden',site,hide:false}).catch(()=>false);
+  toast(ok?t('已撤销全部单帖屏蔽'):t('未能保存，请重试。'));
 };
-const optionDefaults={...F.defaults,xHidden:[],xRules:[]};
-chrome.storage.local.get(optionDefaults).then(c=>{
+const optionDefaults={...F.defaults,agCount:0,igAuto:true,igLabels:[],igUpdated:0,igFailed:false,igRemoved:false};
+for(const key of Object.keys(F.sites)){
+  optionDefaults[key+'Rules']=[];
+  optionDefaults[key+'Hidden']=[];
+}
+const initialSite=new URLSearchParams(location.hash.split('?')[1]).get('site');
+async function readOptions(){
+  const all=await chrome.storage.local.get(null);
+  const settings={...optionDefaults};
+  for(const [name,value] of Object.entries(all)){
+    if(/^web:.*(?:Rules|Hidden)$/.test(name) && Array.isArray(value) && value.length){
+      settings[name]=value;
+    }else if(Object.hasOwn(optionDefaults,name))settings[name]=value;
+  }
+  return settings;
+}
+readOptions().then(c=>{
   config=c;
   localizePage(c.language);
+  drawCustomSites();
+  if(FeedSieveBlocks.validScope(initialSite))$('ruleSite').value=initialSite;
   setExample('same');
   wireWords('muted');
   wireWords('kept');
@@ -202,7 +408,14 @@ chrome.storage.local.get(optionDefaults).then(c=>{
   listAuthors();
   chrome.storage.onChanged.addListener(async(changes,area)=>{
     if(area==='local') {
-      config=await chrome.storage.local.get(optionDefaults);
+      // A background rules refresh must not reset an in-progress comparison or edit.
+      if(Object.keys(changes).every(k=>/^(?:ag(?:Bucket\d+|Count|Common)|ig(?:Labels|Failed|Updated|Auto|Removed))$/.test(k))){
+        for(const [k,entry] of Object.entries(changes))if(Object.hasOwn(optionDefaults,k))
+          config[k]=entry.newValue??optionDefaults[k];
+        drawAdguard();
+        return;
+      }
+      config=await readOptions();
       if(changes.language){
         localizePage(config.language);
         if(sample)$(sample).click();

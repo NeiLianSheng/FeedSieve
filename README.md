@@ -6,19 +6,19 @@
 
 FeedSieve is a Chrome extension that groups repeated posts, flags meaningful changes, and helps you decide whom to follow on X and Substack. It runs locally, including the multilingual model.
 
-**[Download FeedSieve v1.7.2 for Chrome](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.7.2/FeedSieve-1.7.2-chrome.zip)** · [Release notes](https://github.com/NeiLianSheng/FeedSieve/releases/tag/v1.7.2) · [SHA-256 checksums](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.7.2/FeedSieve-1.7.2-SHA256SUMS.txt)
+**[Download FeedSieve v1.8.0 for Chrome](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.8.0/FeedSieve-1.8.0-chrome.zip)** · [Release notes](https://github.com/NeiLianSheng/FeedSieve/releases/tag/v1.8.0) · [SHA-256 checksums](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.8.0/FeedSieve-1.8.0-SHA256SUMS.txt)
 
 **What changed since I last read this?** Imagine a laptop launch appears in your feed in two languages. Both posts claim 30% longer battery life. A third reports 40%. FeedSieve can fold the translation and leave the changed number visible for review.
 
 <p align="center"><img src="docs/images/semantic-feed.png" width="550" alt="Simulated X feed. Repeated translations are folded and a changed battery-life figure remains visible."></p>
 
-## What’s new in v1.7.2
+## What’s new in v1.8.0
 
-- **Substack** now matches muted words in newer article previews, video titles and Notes. When a Note links to an article, FeedSieve keeps the Note’s own text and author separate from the preview.
-- **Zhihu** filters additional sponsored cards in the home feed. A discussion that mentions ads stays visible unless it matches another rule.
-- **Baidu Tieba** recognizes threads and standalone ads in the redesigned list. It checks each card again when the site reuses it as you scroll.
+- **Site controls.** Right-click posts on Instagram and other websites. Add, rename, disable or remove custom hosts and edit their muted words.
+- **Local learning.** FeedSieve uses examples to find similar posts. Review or remove examples in settings. The bundled model weights stay unchanged. Substack counts now exclude inactive feed views.
+- **Layout changes.** When the usual text field disappears on X, Instagram or Substack Notes, FeedSieve looks for a single body in the same position in at least two distinct posts with stable identifiers. It rechecks the layout on each scan and skips ambiguous matches. A redesign that removes recognizable cards or identifiers may still need an extension update.
 
-This update keeps the same permissions, site access and local storage fields as v1.7.1.
+**Upgrading from v1.7.2** expands access to ordinary HTTP and HTTPS pages and adds `alarms` for daily AdGuard filter updates. Updates are on by default. You can pause them or remove the integration under **Sites**. [Read the privacy policy](docs/PRIVACY.md).
 
 ## How to read the popup count
 
@@ -35,23 +35,54 @@ The popup updates as posts load, disappear, expand or collapse. You can keep typ
 
 The popup subscribes to changes only while open.
 
-## Right-click filters on X
+## Right-click filters on any website
 
-Right-click a post on X / Twitter and open **FeedSieve**. For example, if several accounts keep promoting the same shop, right-click the shop link and choose **Block this domain**. Other posts from those accounts stay visible unless another rule matches. These actions only filter your local X feed. They leave your account and follows unchanged.
+Refresh open tabs after upgrading. Chrome’s internal pages, the Web Store and content inside frames are outside this feature.
+
+On Instagram, right-click a photo, caption or Reel. Elsewhere, try an article, paragraph, list item, link or image. Use **Settings → Posts hidden by right-click** to select a platform or hostname and undo a rule. **Sites → Other websites** controls the general adapter. It checks a clicked block and applies saved rules for that hostname to up to 600 candidate blocks per pass. Forms and editors are excluded. Some pages expose too little information to identify an author, caption or external domain.
+
+### Custom sites
+
+Open **Settings → Sites → Add site**. Paste a URL or hostname, optionally name the site and enter one muted word per line. You can edit, switch off or delete a site, or test its words in the post preview. Built-in platforms keep their existing controls.
+
+Adding `https://forum.example/news` covers every page on `forum.example`. Paths and query strings are discarded. Add subdomains separately. Custom switches override **Other websites**. The global pause always wins. Changing or removing a host keeps its existing right-click rules on the original host. Removed hosts use **Other websites** again.
+
+### AdGuard filters across websites
+
+**Settings → Sites → AdGuard filters** checks the [generic](https://github.com/AdguardTeam/AdguardFilters/blob/master/BaseFilter/sections/general_elemhide.txt) and [site-specific](https://github.com/AdguardTeam/AdguardFilters/blob/master/BaseFilter/sections/specific.txt) sections of AdGuard Base daily. All enabled sites use literal class names, IDs and corresponding domain exceptions. Instagram also uses multilingual sponsorship labels. Complex selectors, scripts and network filtering are unsupported. Turn off Sponsored posts to disable matching. Pausing updates keeps cached filters. Removing AdGuard clears downloaded rules and stops requests until you re-enable it. Personal rules remain separate.
+
+### Manual Instagram imports
+
+- Right-click a home feed image, video or caption and choose **FeedSieve → Hide this post**. If the extension icon shows `!`, reload the page and check Chrome site access.
+- In **Settings → Filter rules → Posts hidden by right-click**, select Instagram and expand **Import Instagram filters**. Preview the suggested posts filter, paste rules or load the [example TXT file](docs/instagram-filters.txt). Review new, duplicate and skipped counts before importing.
+- Only recognized suggestion labels, sponsorship labels and ad redirects are converted to reversible local filters. Imported scripts, styles, regular expressions and network rules never run. Posts without recognizable labels may need manual hiding.
+
+## Right-click actions
+
+Right-click a post on X / Twitter and open **FeedSieve**. For example, if several accounts keep promoting the same shop, right-click the shop link and choose **Block this domain**. Other posts from those accounts stay visible unless another rule matches. These actions affect your local view. They leave your account and follows unchanged.
 
 | Action | How it works |
 | --- | --- |
-| Hide this post | Fold just this post. Use **Show** for a temporary look. |
-| Mute this author | Match the main post's handle. Quoted authors are unaffected. |
+| Hide this post | Fold this post. Use **Show** for a temporary look. Eligible text also provides a sample when learning is enabled. |
+| Mute this author | Match the identified author handle or display name. Some sites do not expose a stable handle. |
 | Mute selected text | Select up to 64 characters in the main post before right-clicking. Matching is case-insensitive. |
-| Hide similar posts | Save the post text as a local sample of up to 600 characters. Semantic matching can find translations. Text matching continues when inference is off. |
+| Hide similar posts | Save up to 600 characters locally. The model can match translations and paraphrases on any site. Text matching continues when inference is off. |
 | Block this domain | Right-click an external link or a post with one external domain. The www prefix is ignored. Other subdomains match separately. Short links are never fetched. |
 
-**Remove rule** on a notice rechecks every affected post. You can also remove rules in **Posts hidden by right-click** in settings. **Individual posts → Undo all** clears only individual hides. Keep words, preferred authors and the main post on detail pages take priority over broader rules.
+**Remove rule** on a notice rechecks every affected post. You can also remove rules in **Posts hidden by right-click** in settings. **Individual posts → Undo all** clears that site's individual hides and their learned samples. Keep words, preferred authors and the main post on detail pages take priority over broader rules.
 
-**Upgrading from v1.5.0?** Chrome now uses the `contextMenus` permission for these actions. Site access is unchanged. This release also recognizes newer X timeline layouts and labeled carousel ads. It handles posts in a thread separately and keeps quoted text out of main-post keyword matching.
+### Learn from filters
 
-FeedSieve remembers up to 500 individual hides and 300 rules on this device. Up to 20 of those rules can be similarity samples. Choosing **Hide similar posts** saves the selected post’s text locally, separately from source history. [Manage your data](docs/PRIVACY.md)
+**What’s new → Learn from filters** has two independent switches, both enabled by default. The bundled multilingual MiniLM compares text vectors on device. Its weights stay fixed. Samples are separate for each platform or hostname.
+
+- **Posts I hide** keeps vectors and fingerprints for the latest 12 eligible hides. Undoing the hide deletes its sample. Learning starts with new actions because previously saved IDs contain no post text.
+- **Muted words and ads** uses up to 12 direct matches on this page, including text-bearing cards matched by AdGuard. Standalone ad slots, image-only posts and model predictions never teach the filter.
+
+For example, hiding a flight cancellation in Chinese can also fold its English translation. Balanced requires a similarity of at least 0.90 and Eco requires 0.94. Detected changes in numbers, links or negation prevent a learned match. Choose **Why?** to see the score or **Forget sample** to stop using an example while keeping the original hide. **Label only** previews matches. **Text only** stops automatic inference. Direct rules still apply.
+
+**Upgrading from v1.5.0?** Chrome now uses the `contextMenus` permission for these actions. This release also recognizes newer X timeline layouts and labeled carousel ads. It handles posts in a thread separately and keeps quoted text out of main-post keyword matching.
+
+FeedSieve remembers up to 500 individual hides and 300 rules per platform or hostname on this device. Up to 20 of those rules can be similarity samples. Choosing **Hide similar posts** saves the selected post’s text locally, separately from source history. [Manage your data](docs/PRIVACY.md)
 
 ## English and Simplified Chinese
 
@@ -68,7 +99,7 @@ Your choice stays in this browser. Feed labels and explanations update in open t
 
 ## Try it in a minute
 
-1. Extract `FeedSieve-1.7.2-chrome.zip` to a permanent folder, or use the source directory.
+1. Extract `FeedSieve-1.8.0-chrome.zip` to a permanent folder, or use the source directory.
 2. Open `chrome://extensions/` in desktop Chrome and enable **Developer mode**.
 3. Click **Load unpacked** and select [`extension/`](extension/), the folder containing `manifest.json`. Keep it in place.
 4. Refresh open tabs. In the extension popup, go to **All rules** → **What’s new** → **Cross-language** to [compare two sample posts](docs/images/compare-en.png).
@@ -85,7 +116,7 @@ No build, API key or separate model download is required. The offline assets tak
 | X accounts, Substack publications and Notes authors | Open **Discover** to review suggestions, inspect sample links and save sources locally. |
 | All supported feeds | Filter labeled promotions, engagement bait and spam. Add personal rules for authors, topics or keywords. |
 
-Other supported feeds include Reddit, Weibo, Zhihu, Baidu Tieba, V2EX and Hacker News. Substack coverage includes `substack.com`, its subdomains and [four listed custom domains](docs/INSTALL.md). FeedSieve uses the cards and excerpts already in the page. Site redesigns and truncated posts can affect results.
+Other supported feeds include Instagram, Reddit, Weibo, Zhihu, Baidu Tieba, V2EX and Hacker News. Substack coverage includes `substack.com`, its subdomains and [four listed custom domains](docs/INSTALL.md). FeedSieve uses the cards and excerpts already in the page. Site redesigns and truncated posts can affect results.
 
 ## How a source earns a recommendation
 
