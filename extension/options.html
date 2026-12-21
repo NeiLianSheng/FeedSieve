@@ -155,6 +155,22 @@
 </dialog>
 <h2>内置网站</h2>
 <div id="networks" class="panel"></div>
+<h2>V2EX</h2>
+<div class="panel">
+<div id="v2Tools"></div>
+<details id="v2Members"><summary>管理用户标签和备注</summary>
+<div id="v2List"></div></details>
+</div>
+<dialog id="v2Editor" aria-labelledby="v2MemberTitle">
+<form id="v2Form" autocomplete="off">
+<h2 id="v2MemberTitle"></h2>
+<label>用户标签<input id="v2Tag" maxlength="48" placeholder="例如 数据库、技术"></label>
+<label>个人备注<textarea id="v2Note" maxlength="1000" rows="5" spellcheck="false"></textarea></label>
+<small>标签显示在用户名旁。备注只在此处查看，保存在本机。</small>
+<p id="v2Error" role="alert"></p>
+<div class="flex"><button type="button" id="v2Delete" class="remove">删除</button>
+<button type="button" id="v2Cancel">取消</button><button id="v2Save" class="action">保存</button></div>
+</form></dialog>
 <h2>AdGuard 规则</h2>
 <div class="panel" id="agPanel">
 <div id="agSwitch"></div>

@@ -4,6 +4,7 @@
   if (!adapter) return;
   const {t}=FeedSieveI18n;
   const stream=key==='x'||key==='substack';
+  const v2tools=FeedSieve.createV2Tools?.(notify);
   // Reuse existing classification results. No embedding request is made for a profile.
   const cards=new WeakMap(), watching=new Set(), pending=new Map();
   let profileTimer,writeTimer,profileTerms=[];
@@ -724,6 +725,8 @@
       }
       render(row,applyLearning(row.item,result,learned));
     });
+    FeedSieve.v2ex?.update(nodes,rows,enabled && settings.v2exReading);
+    v2tools?.update(nodes,enabled?settings:null);
     dirty.clear();
     publishStats();
     if(key==='web')observePage();
@@ -740,6 +743,7 @@
       if(key==='web' && !hasWebRules() && !adFeed && !rows.size)continue;
       const el=r.target.nodeType===1 ? r.target : r.target.parentElement;
       if (!el || hosts.has(el)) continue;
+      if(v2tools && el.closest('#Main .topic_content,#Main .header'))schedule();
       if(adapter.inactive && (r.attributeName==='inert' || r.attributeName==='hidden')){
         schedule();
         continue;
@@ -759,7 +763,8 @@
       } else if (r.type==='childList') {
         for (const node of [...r.addedNodes,...r.removedNodes]) {
           if (node.nodeType===1 && (hosts.has(node) || rows.has(node) || node.matches(adapter.selector) ||
-            node.querySelector(adapter.selector) || (key==='hn' && node.tagName==='TR'))) {schedule(); break;}
+            node.querySelector(adapter.selector) || (key==='hn' && node.tagName==='TR') ||
+            (v2tools && (node.matches('.topic_content,.header') || node.querySelector('.topic_content,.header'))))) {schedule(); break;}
         }
       }
     }
@@ -820,6 +825,7 @@
     reloadAds();
     chrome.storage.onChanged.addListener((changes,area)=>{
       if(area!=='local')return;
+      v2tools?.changed(changes);
       if(ads.keys.some(k=>changes[k]))reloadAds();
       if(key==='instagram' && changes.igLabels){
         ruleExamples.clear();

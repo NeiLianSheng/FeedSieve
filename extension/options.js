@@ -339,6 +339,64 @@ $('agRemove').onclick=()=>{
     save({...FeedSieveAds.empty(),igAuto:false,igRemoved:true,igLabels:[],igUpdated:0,igFailed:false});
 };
 $('agRestore').onclick=()=>save({igRemoved:false,igAuto:true});
+function drawV2Tools(){
+  const panel=$('v2Tools');
+  panel.replaceChildren();
+  for(const [key,title,sub] of [
+    ['v2exReading',t('V2EX 阅读增强'),t('显示本页热评和引用预览，折叠长回复。')],
+    ['v2exDecode',t('Base64 自动解码'),t('在主题和回复下显示解码文本，保留原文。')],
+    ['v2exMembers',t('用户标签和个人备注'),t('点击作者旁的标签按钮编辑。关闭后保留已有记录。')],
+    ['v2exCheckIn',t('V2EX 自动签到'),t('访问已登录的 V2EX 页面时，使用当前账号领取每日奖励。无痕窗口不签到。')]
+  ]){
+    const control=row(title,sub,null,config[key],value=>save({[key]:value}));
+    control.querySelector('input').disabled=config.offSites.includes('v2ex');
+    panel.append(control);
+  }
+  const list=$('v2List');
+  list.replaceChildren();
+  for(const [key,member] of Object.entries(config)){
+    if(!key.startsWith('v2exTag:'))continue;
+    const entry=node('div','entry flex'),info=node('div','grow');
+    info.append(node('b','','@'+member.name),document.createTextNode(member.tag));
+    const edit=node('button','',t('编辑'));
+    edit.onclick=()=>editMember(member.name);
+    entry.append(info,edit);
+    list.append(entry);
+  }
+  if(!list.childElementCount)list.append(node('small','empty',t('在 V2EX 点击作者旁的标签按钮即可添加。')));
+}
+async function editMember(name){
+  const id=name.toLowerCase(),tagKey='v2exTag:'+id,noteKey='v2exNote:'+id;
+  const dialog=$('v2Editor'),before=await chrome.storage.local.get([tagKey,noteKey]);
+  $('v2MemberTitle').textContent='@'+name;
+  $('v2Tag').value=before[tagKey]?.tag||'';
+  $('v2Note').value=before[noteKey]||'';
+  $('v2Error').textContent='';
+  $('v2Delete').hidden=!before[tagKey];
+  $('v2Cancel').onclick=()=>dialog.close();
+  dialog.onclose=()=>$('v2Form').reset();
+  async function commit(remove){
+    const tag=$('v2Tag').value.trim(),note=$('v2Note').value.trim();
+    if(!remove && !tag && !note){
+      $('v2Error').textContent=t('请填写标签或备注。');
+      return;
+    }
+    try{
+      const current=await chrome.storage.local.get([tagKey,noteKey]);
+      if(current[tagKey]?.tag!==before[tagKey]?.tag || current[noteKey]!==before[noteKey]){
+        $('v2Error').textContent=t('记录已更改，请重新打开。');
+        return;
+      }
+      if(remove)await chrome.storage.local.remove([tagKey,noteKey]);
+      else await chrome.storage.local.set({[tagKey]:{name,tag},[noteKey]:note});
+      dialog.close();
+      toast(remove?t('已删除标签和备注'):t('已保存标签和备注'));
+    }catch{$('v2Error').textContent=t('未能保存，请重试。');}
+  }
+  $('v2Delete').onclick=()=>commit(true);
+  $('v2Form').onsubmit=e=>{e.preventDefault();commit(false);};
+  dialog.showModal();
+}
 function render(languageOnly=false){
   localizePage(config.language);
   drawAdguard();
@@ -361,6 +419,7 @@ function render(languageOnly=false){
     $('networks').append(row(t(title),t(sub),null,!config.offSites.includes(k),
       v=>save({offSites:v?config.offSites.filter(id=>id!==k):[...config.offSites,k]})));
   }
+  drawV2Tools();
   test();
 }
 $('opinion').onsubmit=async e=>{
@@ -461,7 +520,9 @@ async function readOptions(){
   const all=await chrome.storage.local.get(null);
   const settings={...optionDefaults};
   for(const [name,value] of Object.entries(all)){
-    if(/^web:.*(?:Rules|Hidden)$/.test(name) && Array.isArray(value) && value.length){
+    if(/^v2exTag:\w+$/.test(name) && typeof value?.name==='string' && typeof value.tag==='string'){
+      settings[name]=value;
+    }else if(/^web:.*(?:Rules|Hidden)$/.test(name) && Array.isArray(value) && value.length){
       settings[name]=value;
     }else if(Object.hasOwn(optionDefaults,name))settings[name]=value;
   }
@@ -483,6 +544,13 @@ readOptions().then(c=>{
   $('ex1').click();
   render();
   page();
+  const member=location.hash.match(/^#sites\?member=(\w{1,64})$/)?.[1];
+  if(member){
+    history.replaceState(null,'','#sites');
+    $('v2Members').open=true;
+    $('v2Tools').scrollIntoView({block:'center'});
+    editMember(member);
+  }
   listAuthors();
   chrome.storage.onChanged.addListener(async(changes,area)=>{
     if(area==='local') {

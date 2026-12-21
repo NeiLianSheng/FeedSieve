@@ -1,1 +1,55 @@
 [data-feedsieve-folded="1"] { display:none !important; }
+
+/* V2EX topic tools inherit the site's foreground, including manual dark mode. */
+#Main [data-fs-v2="hot"], #Main [data-fs-v2="quote"], #Main [data-fs-v2="toggle"] {
+  font:13px/1.55 system-ui,"Microsoft YaHei",sans-serif;
+  color:inherit;
+  background:rgba(30,151,120,.09);
+  border-radius:8px;
+  text-align:start;
+}
+#Main [data-fs-v2="hot"] { margin:10px; padding:9px 8px 6px; }
+#Main [data-fs-v2="heading"] { display:block; margin:0 6px 4px; font-weight:600; }
+#Main a:is([data-fs-v2="top"],[data-fs-v2="quote"]) {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  box-sizing:border-box;
+  padding:5px 7px;
+  color:inherit;
+  white-space:nowrap;
+  text-decoration:none;
+  border-radius:5px;
+  contain:inline-size;
+}
+#Main [data-fs-v2="quote"] { margin:7px 0 4px; border-inline-start:3px solid #31977e; }
+#Main [data-fs-v2="floor"], #Main [data-fs-v2="thanks"] { font-variant-numeric:tabular-nums; font-weight:600; }
+#Main [data-fs-v2="user"], #Main [data-fs-v2="excerpt"] { overflow:hidden; text-overflow:ellipsis; }
+#Main [data-fs-v2="user"] { max-width:30%; font-weight:500; }
+#Main [data-fs-v2="excerpt"] { flex:1; }
+#Main .cell:target:has([data-fs-v2-target]) { box-shadow:inset 3px 0 #31977e; background-color:rgba(30,151,120,.06); }
+#Main .reply_content[data-fs-v2-short] {
+  max-height:16em;
+  overflow:hidden;
+  -webkit-mask-image:linear-gradient(black calc(100% - 3em),transparent);
+}
+#Main button[data-fs-v2="toggle"] {
+  display:block;
+  margin:6px auto 0;
+  padding:5px 14px;
+  border:1px solid rgba(30,151,120,.3);
+  cursor:pointer;
+}
+#Main :is(a,button)[data-fs-v2]:hover { background:rgba(30,151,120,.18); }
+#Main :is(a,button)[data-fs-v2]:focus-visible { outline:2px solid currentColor; outline-offset:1px; }
+#Main [data-fs-v2="member"] { margin-inline-start:4px; font-weight:400; }
+#Main [data-fs-v2="decoded"] {
+  background:rgba(30,151,120,.09);
+  padding:7px 10px;
+  margin:8px 0;
+  border-radius:7px;
+  font:14px/1.6 system-ui,sans-serif;
+  overflow-wrap:anywhere;
+}
+#Main [data-fs-v2="decoded"] summary { cursor:pointer; font-size:12px; font-weight:600; }
+#Main [data-fs-v2="decoded"] div { white-space:pre-wrap; margin-top:4px; max-height:15em; overflow:auto; }

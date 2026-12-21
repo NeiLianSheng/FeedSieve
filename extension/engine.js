@@ -36,6 +36,7 @@
       'AD手机摄影版','可颂八分酥','第十一张相片','丁声基','奥德赛_M','春哥爱说车',
       '文活武使','清风明月小酒','卡尔Peter','车界新风尚','李子肠Lee','熊哥AI逆袭笔记'
     ],
+    v2exReading:true,v2exDecode:true,v2exMembers:true,v2exCheckIn:false,
     profilesEnabled:true,halfLife:14,learnManual:true,learnRules:true,
     xMode:'fold', xChain:true, xEdges:[], xSemantic:'balanced', savedSources:[], interests:[],
     ...Object.fromEntries(Object.entries(rules).map(([k,v])=>[k,v[3]]))};

@@ -38,6 +38,9 @@
         "reputation.js",
         "x-blocks.js",
         "sites.js",
+        "v2ex.js",
+        "v2ex-daily.js",
+        "v2ex-tools.js",
         "ad-rules.js",
         "content.js"
       ],

@@ -66,6 +66,18 @@ Adding `https://forum.example/news` covers every page on `forum.example`. Paths 
 - In **Settings → Filter rules → Posts hidden by right-click**, select Instagram and expand **Import Instagram filters**. Preview the suggested posts filter, paste rules or load the [example TXT file](docs/instagram-filters.txt). Review new, duplicate and skipped counts before importing.
 - Only recognized suggestion labels, sponsorship labels and ad redirects are converted to reversible local filters. Imported scripts, styles, regular expressions and network rules never run. Posts without recognizable labels may need manual hiding.
 
+### V2EX reading tools
+
+At the top of a topic's replies, FeedSieve lists up to three visible replies with the most thanks on the current page. Click an entry or a quoted excerpt to jump to the original reply. Use your browser's Back button to return. For replies starting with `@username #number`, FeedSieve checks both the author and the reply number. A username alone gets a preview only when it matches a single earlier reply on this page. Filtered replies stay out of previews while folded.
+
+Choose **Show full reply** to expand a long reply. Direct links to a reply open it in full. These tools are on by default. Inspired by [V2EX Polish](https://github.com/coolpace/V2EX_Polish).
+
+Under **Settings → Sites → V2EX**, you can switch the reading tools and the following features on or off independently of your filters.
+
+- **Decode Base64 automatically** is on by default. Decoded UTF-8 text appears below topics and replies. The original stays intact. Click **Decoded Base64** to collapse the result.
+- **Member tags and private notes** are on by default. Click **+ Tag** beside an author in a list, topic or reply to open the extension editor. Tags appear beside usernames. Only the editor shows notes. Expand **Manage member tags and notes** to edit or delete entries.
+- **V2EX auto check-in** is off by default. Enable it to claim your daily reward when you visit V2EX while signed in. An open tab also checks after the next UTC day begins. With no V2EX tabs open, the check waits until your next visit. If check-in is unconfirmed, review [daily missions](https://www.v2ex.com/mission/daily). Incognito windows skip member tags and auto check-in.
+
 ### Weibo author blocklist
 
 Under **Settings → Filter rules → Weibo author blocklist**, expand **Manage list** to add or remove display names or usernames. The leading `@` is optional. The filter starts enabled with 72 display names. Turning it off keeps the list and leaves right-click rules in effect.

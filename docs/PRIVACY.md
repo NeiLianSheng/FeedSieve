@@ -10,6 +10,14 @@ To adapt to layout changes on X, Instagram and Substack Notes, FeedSieve compare
 
 This policy covers the FeedSieve Chrome extension maintained by [NeiLianSheng](https://github.com/NeiLianSheng/FeedSieve). **FeedSieve processes feed content on your device. The extension sends no reading data to the developer, advertisers, model providers or other third parties.**
 
+### V2EX reading tools
+
+The reading tools use reply text, authors, reply numbers and thanks counts on the current page. Base64 decoding runs locally and inserts plain text into the page. The site can see that text. FeedSieve does not save decoded results or follow decoded links.
+
+**Sites → V2EX** stores four preferences in `chrome.storage.local`. Reading tools, decoding and member tags start enabled. Auto check-in starts disabled. Tags and private notes are keyed by V2EX username in this browser profile and shared across V2EX logins. The site may detect the tag button and whether an entry exists. Only the extension editor displays notes. Turning off tags keeps the entries. Delete them under **Manage member tags and notes**.
+
+**Auto check-in** uses your signed-in HTTPS session only while a V2EX tab is open. It requests `/mission/daily` and, when eligible, `/mission/daily/redeem` on the same V2EX origin. The browser sends session cookies to V2EX. FeedSieve does not store cookies or redemption tokens. To avoid repeat claims it stores the last checked UTC date, confirmed usernames and, on failure, the last failed username and timestamp locally. A check on a new day replaces that record. Incognito tabs skip tags and check-in. These features require no additional browser permissions.
+
 ### Weibo author blocklist
 
 The blocklist ships with 72 display names and is enabled by default. Changes to the list and its switch stay in `chrome.storage.local`. Matching uses the author's display name, username and account ID from the profile link on the device. The filter makes no requests to Weibo and leaves account settings unchanged.
@@ -50,7 +58,7 @@ Profiles reflect observed posts and folded cards. Private browsing is excluded f
 
 Up to 200 offscreen samples per eligible tab can be reused for 30 minutes. Source profiles are limited to 320 sources, 64 observations per source and eight per source per day. Settings and saved sources persist until changed, cleared or removed with the extension. Local data is stored in your browser profile with no extra encryption layer supplied by FeedSieve. Uninstalling does not delete files you exported.
 
-FeedSieve uses these data solely for the filtering, comparisons and source suggestions described here. It does not sell them, use them for advertising, train external models or assess creditworthiness. It does not upload or sync them. You control any exports. If you follow a link or choose to post a support request, the destination's own privacy policy applies. FeedSieve's handling of user data follows the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/policies), including its Limited Use requirements.
+FeedSieve uses these data solely for the filtering, comparisons, source suggestions and V2EX features described here. It does not sell them, use them for advertising, train external models or assess creditworthiness. It does not upload or sync your reading history or notes. You control any exports. If you follow a link or choose to post a support request, the destination's own privacy policy applies. FeedSieve's handling of user data follows the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/policies), including its Limited Use requirements.
 
 Updates appear on this page with a revised date. For questions, [open a project issue](https://github.com/NeiLianSheng/FeedSieve/issues/new). Issues are public. Omit personal information.
 
@@ -59,6 +67,14 @@ Updates appear on this page with a revised date. For questions, [open a project 
 为适应 X、Instagram 和 Substack 短帖的页面改版，净读会在当前页面内存中比对帖子标识和卡片内的元素位置。净读不会保存布局模板、上传网页结构或重新训练模型权重。
 
 本政策适用于 [NeiLianSheng 维护的净读 FeedSieve](https://github.com/NeiLianSheng/FeedSieve) Chrome 扩展。**内容分析在你的设备上进行。扩展不向开发者、广告商、模型提供方或其他第三方发送阅读数据。**
+
+### V2EX 阅读增强
+
+阅读增强使用当前页面已有的回复正文、作者、楼层和感谢数。Base64 解码在本机完成，结果作为纯文本插入页面，网站可以读取这些文本。净读不保存解码结果，也不会访问解码出的链接。
+
+「适用网站 → V2EX」的四项偏好保存在 `chrome.storage.local`。阅读增强、自动解码、用户标签默认开启，自动签到默认关闭。标签和备注按 V2EX 用户名保存在当前浏览器配置中，切换登录账号后仍可使用。网站可能察觉标签按钮和标记状态。个人备注仅在扩展编辑页显示。关闭标签功能会保留记录，可在「管理用户标签和备注」中删除。
+
+**自动签到**仅在打开 V2EX 标签页时，使用当前 HTTPS 登录会话请求同站的 `/mission/daily`，有可领取奖励时再请求 `/mission/daily/redeem`。浏览器向 V2EX 携带登录 Cookie，净读不保存 Cookie 或领取凭据。为避免重复领取，本机记录最近检查的 UTC 日期、已确认签到的用户名，以及最近一次失败时的用户名和时间。新一天的检查会替换旧记录。无痕窗口不显示标签，也不自动签到。以上功能无需新增浏览器权限。
 
 ### 微博作者黑名单
 
@@ -100,6 +116,6 @@ Updates appear on this page with a revised date. For questions, [open a project 
 
 每个适用标签页最多复用 200 条移出屏幕的临时样本，比较期限为 30 分钟。长期档案最多记录 320 个来源，每个来源最多 64 条，每天最多 8 条。设置与收藏保留到你更改、清除或卸载扩展为止。数据保存在浏览器配置中，净读不另行加密。卸载不会删除你自行导出的文件。
 
-这些数据仅用于上述信息流筛选、内容比较和来源推荐。净读不出售数据，不用于广告、外部模型训练或信用评估，也不会将其上传或同步。是否对外分享导出文件由你决定。访问外链或主动提交反馈时，目标网站的隐私政策适用。净读对用户数据的处理遵守 [Chrome 网上应用店用户数据政策](https://developer.chrome.com/docs/webstore/program-policies/policies)，包括其中的有限使用要求。
+这些数据仅用于上述信息流筛选、内容比较、来源推荐和 V2EX 功能。净读不出售数据，不用于广告、外部模型训练或信用评估，也不会上传或同步阅读历史和备注。是否对外分享导出文件由你决定。访问外链或主动提交反馈时，目标网站的隐私政策适用。净读对用户数据的处理遵守 [Chrome 网上应用店用户数据政策](https://developer.chrome.com/docs/webstore/program-policies/policies)，包括其中的有限使用要求。
 
 政策变动会在本页更新并标明日期。如有疑问，可通过 [GitHub 项目反馈页](https://github.com/NeiLianSheng/FeedSieve/issues/new) 联系维护者。该页面公开可见，请勿提交个人信息。

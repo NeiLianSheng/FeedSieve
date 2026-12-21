@@ -56,6 +56,13 @@ chrome.contextMenus.onClicked.addListener((info,tab)=>{
 // choice can save an author, keyword, text sample or hostname.
 let writes=Promise.resolve();
 chrome.runtime.onMessage.addListener((msg,sender,respond)=>{
+  if(msg?.type==='v2exEditor'){
+    if(sender.id!==chrome.runtime.id || sender.frameId!==0 || sender.tab?.incognito ||
+       siteFor(sender.url)!=='v2ex' || typeof msg.name!=='string' || !/^\w{1,64}$/.test(msg.name))return;
+    chrome.tabs.create({url:chrome.runtime.getURL('options.html#sites?member='+msg.name)})
+      .then(()=>respond(true),()=>respond(false));
+    return true;
+  }
   if(msg?.type==='importIg'){
     if(sender.id!==chrome.runtime.id || sender.tab?.incognito ||
       sender.url?.split('#')[0]!==chrome.runtime.getURL('options.html') ||
