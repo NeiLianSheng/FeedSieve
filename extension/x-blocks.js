@@ -5,7 +5,8 @@
     'x.com':'x','www.x.com':'x','twitter.com':'x','www.twitter.com':'x','mobile.twitter.com':'x',
     'reddit.com':'reddit','old.reddit.com':'reddit','www.reddit.com':'reddit',
     'weibo.com':'weibo','www.weibo.com':'weibo','s.weibo.com':'weibo','www.zhihu.com':'zhihu',
-    'tieba.baidu.com':'tieba','v2ex.com':'v2ex','www.v2ex.com':'v2ex','news.ycombinator.com':'hn'
+    'tieba.baidu.com':'tieba','news.ycombinator.com':'hn',
+    'v2ex.com':'v2ex','www.v2ex.com':'v2ex','edge.v2ex.com':'v2ex'
   }));
   const siteForHost=host=>hosts.get(host) || (FeedSieve.discovery?.supported(host)?'substack':undefined);
   const scope=host=>siteForHost(host)||'web:'+host;

@@ -72,7 +72,7 @@ At the top of a topic's replies, FeedSieve lists up to three visible replies wit
 
 Choose **Show full reply** to expand a long reply. Direct links to a reply open it in full. These tools are on by default. Inspired by [V2EX Polish](https://github.com/coolpace/V2EX_Polish).
 
-Under **Settings → Sites → V2EX**, you can switch the reading tools and the following features on or off independently of your filters.
+Under **Settings → Sites → V2EX**, you can switch the reading tools and the following features on or off independently of your filters. The V2EX filters, reading tools and tags apply to `v2ex.com`, `www.v2ex.com` and `edge.v2ex.com`. All three support auto check-in over HTTPS. Once a tab confirms a check-in, other tabs skip that account for the rest of the UTC day.
 
 - **Decode Base64 automatically** is on by default. Decoded UTF-8 text appears below topics and replies. The original stays intact. Click **Decoded Base64** to collapse the result.
 - **Member tags and private notes** are on by default. Click **+ Tag** beside an author in a list, topic or reply to open the extension editor. Tags appear beside usernames. Only the editor shows notes. Expand **Manage member tags and notes** to edit or delete entries.

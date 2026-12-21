@@ -1,5 +1,6 @@
 import './profile-store.mjs';
 import './context-menu.mjs';
+import './v2ex-daily.js';
 import './adguard.mjs';
 import * as ort from './local/ort.mjs';
 import {tokenizer} from './local/tokenizer.mjs';

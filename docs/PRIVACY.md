@@ -16,7 +16,7 @@ The reading tools use reply text, authors, reply numbers and thanks counts on th
 
 **Sites → V2EX** stores four preferences in `chrome.storage.local`. Reading tools, decoding and member tags start enabled. Auto check-in starts disabled. Tags and private notes are keyed by V2EX username in this browser profile and shared across V2EX logins. The site may detect the tag button and whether an entry exists. Only the extension editor displays notes. Turning off tags keeps the entries. Delete them under **Manage member tags and notes**.
 
-**Auto check-in** uses your signed-in HTTPS session only while a V2EX tab is open. It requests `/mission/daily` and, when eligible, `/mission/daily/redeem` on the same V2EX origin. The browser sends session cookies to V2EX. FeedSieve does not store cookies or redemption tokens. To avoid repeat claims it stores the last checked UTC date, confirmed usernames and, on failure, the last failed username and timestamp locally. A check on a new day replaces that record. Incognito tabs skip tags and check-in. These features require no additional browser permissions.
+**Auto check-in** uses your signed-in HTTPS session on `v2ex.com`, `www.v2ex.com` or `edge.v2ex.com` while a tab is open. The extension queues tabs locally. Each tab requests `/mission/daily` and, when eligible, `/mission/daily/redeem` only on its own origin. The browser sends session cookies to V2EX. FeedSieve does not store cookies or redemption tokens. To avoid repeat claims across the three hosts it stores the last checked UTC date, confirmed usernames and, on failure, the last failed username and timestamp locally. A check on a new day replaces that record. Incognito tabs skip tags and check-in. These features require no additional browser permissions.
 
 ### Weibo author blocklist
 
@@ -74,7 +74,7 @@ Updates appear on this page with a revised date. For questions, [open a project 
 
 「适用网站 → V2EX」的四项偏好保存在 `chrome.storage.local`。阅读增强、自动解码、用户标签默认开启，自动签到默认关闭。标签和备注按 V2EX 用户名保存在当前浏览器配置中，切换登录账号后仍可使用。网站可能察觉标签按钮和标记状态。个人备注仅在扩展编辑页显示。关闭标签功能会保留记录，可在「管理用户标签和备注」中删除。
 
-**自动签到**仅在打开 V2EX 标签页时，使用当前 HTTPS 登录会话请求同站的 `/mission/daily`，有可领取奖励时再请求 `/mission/daily/redeem`。浏览器向 V2EX 携带登录 Cookie，净读不保存 Cookie 或领取凭据。为避免重复领取，本机记录最近检查的 UTC 日期、已确认签到的用户名，以及最近一次失败时的用户名和时间。新一天的检查会替换旧记录。无痕窗口不显示标签，也不自动签到。以上功能无需新增浏览器权限。
+**自动签到**仅在打开 `v2ex.com`、`www.v2ex.com` 或 `edge.v2ex.com` 的 HTTPS 标签页时运行。净读在本机安排各标签页依次检查。每个标签页只使用当前域名的登录会话请求同站的 `/mission/daily`，有可领取奖励时再请求 `/mission/daily/redeem`。浏览器向 V2EX 携带登录 Cookie，净读不保存 Cookie 或领取凭据。为避免三个域名重复领取，本机记录最近检查的 UTC 日期、已确认签到的用户名，以及最近一次失败时的用户名和时间。新一天的检查会替换旧记录。无痕窗口不显示标签，也不自动签到。以上功能无需新增浏览器权限。
 
 ### 微博作者黑名单
 

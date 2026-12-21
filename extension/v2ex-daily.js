@@ -1,5 +1,32 @@
 (() => {
   'use strict';
+  const origins=['https://www.v2ex.com','https://v2ex.com','https://edge.v2ex.com'];
+  const channel='feedsieve-v2ex-daily';
+  // Page locks are origin-scoped. Queue the tabs in the extension worker instead.
+  // The port carries only a start signal, never a username, cookie or redeem token.
+  if(typeof document==='undefined'){
+    let queue=Promise.resolve();
+    chrome.runtime.onConnect.addListener(port=>{
+      const sender=port.sender;
+      if(port.name!==channel || sender?.id!==chrome.runtime.id || sender.frameId!==0 ||
+         !sender.tab || sender.tab.incognito || !origins.includes(sender.origin))return;
+      let closed=false,release;
+      const done=new Promise(resolve=>{release=resolve;});
+      port.onDisconnect.addListener(()=>{closed=true;release();});
+      queue=queue.then(async()=>{
+        if(closed)return;
+        const timer=setTimeout(release,20000);
+        try{
+          port.postMessage('start');
+          await done;
+        }finally{
+          clearTimeout(timer);
+          port.disconnect();
+        }
+      }).catch(()=>{});
+    });
+    return;
+  }
   if(FeedSieve.key!=='v2ex')return;
   const {t}=FeedSieveI18n;
   const daily='/mission/daily',redeem=daily+'/redeem';
@@ -39,17 +66,25 @@
     async function check(signal){
       const user=account(document);
       if(!user || !active())return;
-      const current=()=>!signal.aborted && active() && account(document)===user;
-      await navigator.locks.request('feedsieve-v2ex-daily',{signal},async()=>{
+      const port=chrome.runtime.connect({name:channel});
+      const limit=new AbortController();
+      const abort=()=>limit.abort();
+      let connected=true;
+      const current=()=>connected && !signal.aborted && active() && account(document)===user;
+      signal.addEventListener('abort',abort,{once:true});
+      try{
+        const ready=await new Promise(resolve=>{
+          port.onMessage.addListener(value=>resolve(value==='start'));
+          port.onDisconnect.addListener(()=>{connected=false;abort();});
+          limit.signal.addEventListener('abort',()=>resolve(false),{once:true});
+        });
+        if(!ready || !current())return;
         const day=new Date().toISOString().slice(0,10);
         const state=await read('v2exDaily');
         if(!state || !current())return;
         const log=state.v2exDaily?.day===day?state.v2exDaily:{day,done:[]};
         if(log.done.includes(user) || (log.failed===user && Date.now()-log.at<600000))return;
-        const limit=new AbortController();
-        const abort=()=>limit.abort();
         const timeout=setTimeout(abort,15000);
-        signal.addEventListener('abort',abort,{once:true});
         try{
           const main=await request({path:daily},limit.signal,user);
           const already=claimed(main);
@@ -57,7 +92,7 @@
             const next=action(main);
             if(!next)throw Error();
             const settings=await read({enabled:true,offSites:[],v2exCheckIn:false});
-            if(!settings?.enabled || settings.offSites.includes('v2ex') || settings.v2exCheckIn!==true || !current())return;
+            if(!settings?.enabled || settings.offSites.includes('v2ex') || settings.v2exCheckIn!==true || !current() || limit.signal.aborted)return;
             const result=await request(next,limit.signal,user);
             if(!claimed(result))throw Error();
           }
@@ -70,9 +105,11 @@
           notify(t('V2EX 签到未确认，请查看每日任务页。'));
         }finally{
           clearTimeout(timeout);
-          signal.removeEventListener('abort',abort);
         }
-      });
+      }finally{
+        signal.removeEventListener('abort',abort);
+        if(connected)port.disconnect();
+      }
     }
     function start(){
       if(!active())return;
@@ -84,7 +121,7 @@
       timer=setTimeout(start,86400000-Date.now()%86400000+60000);
     }
     return enabled=>{
-      if(!['https://www.v2ex.com','https://v2ex.com'].includes(location.origin))return;
+      if(!origins.includes(location.origin))return;
       if(enabled && !controller){
         controller=new AbortController();
         start();

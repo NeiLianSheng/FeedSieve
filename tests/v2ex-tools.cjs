@@ -20,7 +20,9 @@ async function test(){
     await save({language:'zh-CN',xSemantic:'off'});
     const daily='/mission/daily',claim=daily+'/redeem?once=abc_123',requests=[],errors=[];
     let user='reader',mission=`<input onclick="location.href='${claim}'" value="领取每日登录奖励">`;
-    const page=async()=>{
+    const www='https://www.v2ex.com',edge='https://edge.v2ex.com';
+    const release=Promise.withResolvers();
+    const page=async(origin=www)=>{
       const p=await ctx.newPage();
       p.on('pageerror',e=>errors.push(e.message));
       await p.route('**/*',async r=>{
@@ -29,14 +31,15 @@ async function test(){
           body:'<!doctype html>'+login(account)+'<div id="Main">'+body+'</div>'});
         if(req.isNavigationRequest())return respond(topic);
         requests.push([u.origin,u.pathname+u.search,req.method(),req.postData()]);
+        if(user==='other' && u.pathname===daily)await release.promise;
         if(u.pathname===daily)return respond(mission,user==='stale'?'different':user);
         if(u.pathname===daily+'/redeem')return respond('已成功领取每日登录奖励 8 铜币');
         return r.abort();
       });
-      await p.goto('https://www.v2ex.com/t/88');
+      await p.goto(origin+'/t/88');
       return p;
     };
-    const p=await page();
+    const p=await page(edge);
     const decoded=p.locator('[data-fs-v2="decoded"]');
     await decoded.first().waitFor();
     const output=(await decoded.allTextContents()).join(' ');
@@ -74,18 +77,23 @@ async function test(){
     const check=ui.getByRole('switch',{name:'V2EX 自动签到'});
     await check.check();
     await p.getByText('V2EX 今日签到成功').waitFor();
-    const expected=path=>['https://www.v2ex.com',path,'GET',null];
-    assert.deepEqual(requests,[expected(daily),expected(claim)]);
+    const expected=(path,origin=www)=>[origin,path,'GET',null];
+    assert.deepEqual(requests,[expected(daily,edge),expected(claim,edge)]);
     await p.reload();
     await decoded.first().waitFor();
     user='other';
     mission='<form action="/mission/daily/redeem" method="post"><input type="hidden" name="once" value="321"></form>';
-    const [a,b]=await Promise.all([page(),page()]);
-    await Promise.race([a,b].map(pg=>pg.getByText('V2EX 今日签到成功').waitFor()));
-    assert.deepEqual(requests.slice(2),[expected(daily),['https://www.v2ex.com',daily+'/redeem','POST','once=321']]);
+    // Keep the mission response pending while all three tabs start up.
+    const tabs=await Promise.all([page(),page(edge),page(edge)]);
+    await Promise.all(tabs.map(pg=>pg.locator('[data-fs-v2="decoded"]').first().waitFor()));
+    release.resolve();
+    await Promise.race(tabs.map(pg=>pg.getByText('V2EX 今日签到成功').waitFor()));
+    const host=requests[2][0];
+    assert([www,edge].includes(host));
+    assert.deepEqual(requests.slice(2),[expected(daily,host),[host,daily+'/redeem','POST','once=321']]);
     user='third';
     mission='<a href="https://invalid.example/mission/daily/redeem?once=fake">领取</a>';
-    const bad=await page();
+    const bad=await page(edge);
     await bad.getByText('V2EX 签到未确认，请查看每日任务页。').waitFor();
     user='fourth';
     mission='每日登录奖励已领取';
@@ -93,17 +101,20 @@ async function test(){
     await done.getByText('V2EX 今日已签到').waitFor();
     user='stale';
     mission=`<a href="${claim}">领取</a>`;
-    const stale=await page();
+    const stale=await page(edge);
     await stale.getByText('V2EX 签到未确认，请查看每日任务页。').waitFor();
+    user='untrusted-port';
+    const alternate=await page(edge+':8443');
+    await alternate.locator('[data-fs-v2="decoded"]').first().waitFor();
     user='';
     const guest=await page();
     await guest.locator('[data-fs-v2="decoded"]').first().waitFor();
     await save({v2exDecode:false,v2exMembers:false,v2exCheckIn:false});
     await decoded.first().waitFor({state:'detached'});
     assert.equal(await edit.count(),0);
-    assert.deepEqual(requests.slice(4),[expected(daily),expected(daily),expected(daily)]);
+    assert.deepEqual(requests.slice(4),[expected(daily,edge),expected(daily),expected(daily,edge)]);
     assert.deepEqual(errors,[]);
-    console.log('PASS V2EX decoding, private notes, member tags, check-in gates and concurrent tabs');
+    console.log('PASS V2EX decoding, private notes, member tags, Edge check-in and cross-host queue');
   }finally{await ctx.close();}
 }
 test().catch(e=>{console.error(e);process.exitCode=1});

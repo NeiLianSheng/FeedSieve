@@ -38,7 +38,7 @@ async function test(){
       addEventListener('error',e=>window.layoutErrors.push(e.message));
     });
     await p.route('**/*',r=>r.fulfill({contentType:'text/html',body:topic}));
-    await p.goto('https://www.v2ex.com/t/123?p=1');
+    await p.goto('https://edge.v2ex.com/t/123?p=1');
     await p.waitForSelector('#r_104[data-feedsieve-folded]',{state:'attached'});
     const hot=p.getByRole('navigation',{name:'本页热评'});
     await hot.waitFor();
