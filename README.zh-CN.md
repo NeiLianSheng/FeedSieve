@@ -6,13 +6,18 @@
 
 净读是一款运行在本机的 Chrome 扩展。它能折叠重复消息、标出值得留意的变化，并根据你看过的内容，推荐值得长期关注的 X 作者和 Substack 刊物。
 
-**[下载 FeedSieve v1.8.0 Chrome 安装包](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.8.0/FeedSieve-1.8.0-chrome.zip)** · [更新说明](https://github.com/NeiLianSheng/FeedSieve/releases/tag/v1.8.0) · [SHA-256 校验文件](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.8.0/FeedSieve-1.8.0-SHA256SUMS.txt)
+**[下载 FeedSieve v1.9.0 Chrome 安装包](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.9.0/FeedSieve-1.9.0-chrome.zip)** · [更新说明](https://github.com/NeiLianSheng/FeedSieve/releases/tag/v1.9.0) · [SHA-256 校验文件](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.9.0/FeedSieve-1.9.0-SHA256SUMS.txt)
 
 **这条消息比上一条多说了什么？** 比如，你先看到一条新电脑续航提高 30% 的中文消息，又刷到它的英文转述。第三条把数字改成了 40%。净读可以折叠第二条，保留第三条并标出数字变化，方便你核对原文。
 
 <p align="center"><img src="docs/images/semantic-feed.png" width="550" alt="模拟 X 信息流中，重复译文已折叠，续航数字有变化的帖子仍然保留。"></p>
 
-## v1.8.0 更新
+## v1.9.0 更新
+
+- **微博作者黑名单。** 桌面版信息流支持按昵称、用户名和主页 UID 折叠帖子。默认启用 72 条预置规则，可在「过滤规则」中查看或关闭。
+- **TXT 规则文件。** 可导出当前名单，或预览并合并 [UTF-8 规则文件](docs/weibo-blocklist.txt)。保留原名单和开关状态，无需新增 Chrome 权限。
+
+### v1.8.0 更新
 
 - **网站管理。** 支持 Instagram 和其他普通网页的右键屏蔽。可以添加、重命名、停用或删除自定义网站，单独编辑屏蔽词。
 - **本地学习。** 净读根据样本识别相似帖子，可在设置中查看和删除样本。内置模型权重保持不变。Substack 的计数会排除未启用的后台信息流。
@@ -57,6 +62,14 @@
 - 在 **设置 → 过滤规则 → 右键屏蔽** 中选 Instagram，展开 **导入 Instagram 过滤规则**。可试用推荐帖规则、粘贴规则或打开 [TXT 示例](docs/instagram-filters.txt)。核对新增、重复和跳过的数量，再点「导入并启用」。
 - 仅转换能识别的推荐标签、赞助标签和广告跳转链接。每项可单独撤销。不会运行外部脚本、样式、正则或网络拦截规则。缺少可识别标签的帖子可能需要手动屏蔽。
 
+### 微博作者黑名单
+
+在 **设置 → 过滤规则 → 微博作者黑名单** 中可以开关过滤，展开「管理名单」可添加或移除昵称或用户名。用户名可带 `@`。默认启用，预置 72 个昵称。关闭后保留名单，原有右键屏蔽规则独立生效。
+
+选择 **导出 TXT 规则** 可生成当前名单的文本文件，也可以编辑[预置名单 TXT](docs/weibo-blocklist.txt)。使用 UTF-8 编码，每行填写一个昵称、`@用户名` 或数字 UID，文件不超过 1 MB。选择 **导入 TXT 规则**，核对新增条目和重复、跳过的数量后点击 **确认导入**。导入只合并新条目，不改变开关。分享文件前请检查其中的个人偏好。
+
+在微博桌面版信息流中，作者昵称、用户名或作者主页链接中的账号标识任一完整匹配就会折叠，忽略英文大小写。只使用帖子作者栏提供的信息，正文提及不会触发。保留词、优先保留的作者和详情页主帖仍受保护。网站未提供账号信息时，只能按昵称匹配。
+
 ## 右键操作
 
 在 X / Twitter 时间线上右击帖子，打开 **净读 · FeedSieve** 子菜单。比如，多个账号反复推广同一家网店时，右击店铺链接并选择 **屏蔽该域名**。这些账号发布的其他帖子只要没有命中别的规则，仍会正常显示。操作只影响本机显示，不会拉黑账号或改变关注关系。
@@ -99,7 +112,7 @@
 
 ## 一分钟上手
 
-1. 将 `FeedSieve-1.8.0-chrome.zip` 完整解压到准备长期保留的文件夹，也可以直接使用源码目录。
+1. 将 `FeedSieve-1.9.0-chrome.zip` 完整解压到准备长期保留的文件夹，也可以直接使用源码目录。
 2. 用桌面版 Chrome 打开 `chrome://extensions/`，开启「开发者模式」。
 3. 点击「加载已解压的扩展程序」，选中直接包含 `manifest.json` 的 [`extension/`](extension/) 文件夹。请保留该目录。
 4. 刷新已经打开的页面。点击插件图标，进入「全部规则 → 内容增量 → 跨语言」，试试中英文转述示例。

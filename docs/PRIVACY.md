@@ -1,6 +1,6 @@
 # FeedSieve Privacy Policy · 净读隐私政策
 
-FeedSieve v1.8.0 · 2026-12-19
+FeedSieve v1.9.0 · 2026-12-21
 
 [English overview](../README.md) · [中文主页](../README.zh-CN.md)
 
@@ -9,6 +9,12 @@ FeedSieve v1.8.0 · 2026-12-19
 To adapt to layout changes on X, Instagram and Substack Notes, FeedSieve compares post identifiers and the arrangement of elements within cards in the current page. These structural comparisons run in memory. FeedSieve does not save layout templates, upload page structures or retrain model weights.
 
 This policy covers the FeedSieve Chrome extension maintained by [NeiLianSheng](https://github.com/NeiLianSheng/FeedSieve). **FeedSieve processes feed content on your device. The extension sends no reading data to the developer, advertisers, model providers or other third parties.**
+
+### Weibo author blocklist
+
+The blocklist ships with 72 display names and is enabled by default. Changes to the list and its switch stay in `chrome.storage.local`. Matching uses the author's display name, username and account ID from the profile link on the device. The filter makes no requests to Weibo and leaves account settings unchanged.
+
+TXT imports are read locally. Only confirmed additions are saved. A TXT export contains the current list of names and IDs, which can reveal personal preferences. Review it before sharing.
 
 ### What the extension uses
 
@@ -53,6 +59,12 @@ Updates appear on this page with a revised date. For questions, [open a project 
 为适应 X、Instagram 和 Substack 短帖的页面改版，净读会在当前页面内存中比对帖子标识和卡片内的元素位置。净读不会保存布局模板、上传网页结构或重新训练模型权重。
 
 本政策适用于 [NeiLianSheng 维护的净读 FeedSieve](https://github.com/NeiLianSheng/FeedSieve) Chrome 扩展。**内容分析在你的设备上进行。扩展不向开发者、广告商、模型提供方或其他第三方发送阅读数据。**
+
+### 微博作者黑名单
+
+黑名单预置 72 个昵称，默认启用。对名单和开关的修改仅保存在 `chrome.storage.local`。过滤时在本机匹配页面提供的作者昵称、用户名和作者主页链接中的账号标识，不会向微博发送请求或更改账号设置。
+
+导入的 TXT 文件只在本机读取，确认后仅保存新增条目。导出的 TXT 包含当前名单中的昵称、用户名和账号标识，可能反映个人偏好，分享前请先检查。
 
 ### 处理哪些信息
 

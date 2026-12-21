@@ -334,6 +334,26 @@
       }
     }
   }
+  function weiboAuthor(el){
+    // Read only the post byline. Mentions and quoted posts can link to other profiles.
+    const byline=selector=>Array.from(el.querySelectorAll(selector)).find(node=>
+      !node.closest('[class*="_wbtext"],[node-type="feed_list_content"],.WB_text,.WB_feed_expand,[class*="Feed_retweet"],blockquote'));
+    const name=byline('header a[class*="_name_"][href],[class*="head_name"],[class*="head-info_name"],.WB_info a,header a[data-username],header a[username],header a[nick-name]');
+    const link=name?.closest('a') || name?.querySelector('a');
+    const username=link?.dataset.username || name?.dataset.username || el.dataset.username ||
+      link?.getAttribute('username') || link?.getAttribute('data-screen-name') ||
+      byline('[class*="head_username"],[class*="head-info_username"],.WB_info .username')?.textContent.trim() ||
+      link?.getAttribute('nick-name') ||
+      link?.title || name?.title || name?.querySelector('span[title]')?.title || link?.getAttribute('aria-label') || '';
+    let profileName='';
+    if(link && /^https?:$/.test(link.protocol) && FeedSieveBlocks.siteForHost(link.hostname)==='weibo'){
+      const path=link.pathname.match(/^\/(?:n\/|u\/)?([^/]+)\/?$/);
+      if(path){
+        try{profileName=decodeURIComponent(path[1]);}catch{/* Malformed profile URL. */}
+      }
+    }
+    return {author:name?.textContent.trim() || username || profileName,username,profileName};
+  }
   const adapters = {
     web:{selector:webSelector,cards:webCards,read:webRead,target(node){webTarget=webBlock(node);},
       isCard:el=>el.matches(webCard) && webBlock(el)===el},
@@ -431,9 +451,9 @@
     weibo: {
       selector:'article.woo-panel-main,article[class*="Feed_wrap"],[action-type="feed_list_item"]',
       read(el) {
-        return {id:el.getAttribute('mid') || el.querySelector('a[class*="head-info_time"]')?.href,
-          text:text(el,'[class*="detail_wbtext"],[node-type="feed_list_content"],.WB_text'),
-          author:text(el,'a[class*="head_name"],.WB_info a'),
+        return {id:el.getAttribute('mid') || el.querySelector('header a[class*="_time_"],a[class*="head-info_time"]')?.href,
+          text:text(el,'[class*="_wbtext"],[node-type="feed_list_content"],.WB_text'),
+          ...weiboAuthor(el),
           ad:marked(el,'[class*="head-info"] span,[class*="head-info"] a,.WB_from a,[class*="adTag"]'),
           protected:/^\/\d+\/[a-z0-9]+\/?$/i.test(location.pathname)};
       }

@@ -118,6 +118,62 @@ let ctx;
  assert(await settings.isChecked('#peers input'));
  await count(2);
  console.log('OK trust, export/import, conflict, persistence');
+ pages['weibo.com/']=
+   '<article id="modern" class="woo-panel-main"><header><a href="/u/87654321"></a><div class="_nick_demo_25"><a class="_cut_demo_97 _name_demo_120" href="/u/87654321"><span>IT大智</span></a></div></header><div class="_wbtext_demo_45">正常内容</div></article>'+
+   '<article id="listed" class="woo-panel-main"><a class="head_name_1">陈震同学</a><span class="detail_wbtext_1">今天的天气</span></article>'+
+   '<div id="mention" action-type="feed_list_item"><div class="WB_info"><a>示例作者</a></div><div class="WB_text">转发 <a href="/n/陈震同学" data-username="陈震同学">@陈震同学</a></div></div>'+
+   '<article id="renamed" class="woo-panel-main"><a class="head-info_name_1" data-username="@IT大智" href="/u/12345678">新昵称</a></article>'+
+   '<article id="profile" class="woo-panel-main"><a class="head_name" href="/n/IT大智?from=feed">另一昵称</a></article>'+
+   '<article id="handle" class="woo-panel-main"><a class="head_name">示例昵称</a><span class="head_username">@示例作者</span></article>';
+ await p.goto('https://weibo.com/');
+ const listed=p.locator('#listed'),mention=p.locator('#mention');
+ await listed.waitFor({state:'hidden'});
+ assert(await p.locator('#modern[data-feedsieve-folded]').count(),'modern Weibo author should match');
+ assert(await mention.isVisible());
+ const renamed=p.locator('#renamed'),profile=p.locator('#profile');
+ await renamed.waitFor({state:'hidden'});
+ await profile.waitFor({state:'hidden'});
+ await renamed.locator('a').evaluate(a=>a.dataset.username='IT大智工作室');
+ await renamed.waitFor({state:'visible'});
+ await profile.locator('a').evaluate(a=>a.href='https://example.com/n/IT大智');
+ await profile.waitFor({state:'visible'});
+ await profile.locator('a').evaluate(a=>a.title='@it大智');
+ await profile.waitFor({state:'hidden'});
+ await settings.click('a[href="#filters"]');
+ await settings.click('#weiboSwitch input');
+ await listed.waitFor({state:'visible'});
+ await settings.click('#weiboSwitch input');
+ await listed.waitFor({state:'hidden'});
+ await settings.click('#weiboList summary');
+ await settings.locator('#weiboAuthors button').filter({hasText:'陈震同学'}).click();
+ await listed.waitFor({state:'visible'});
+ await settings.fill('#weiboAuthorsForm input','@示例作者');
+ await settings.press('#weiboAuthorsForm input','Enter');
+ await mention.waitFor({state:'hidden'});
+ await p.locator('#handle').waitFor({state:'hidden'});
+ const exported=settings.waitForEvent('download');
+ await settings.click('#weiboExport');
+ const saved=fs.readFileSync(await (await exported).path(),'utf8');
+ assert(saved.split(/\r?\n/).includes('示例作者'));
+ assert(!saved.includes('陈震同学'));
+ const load=text=>settings.setInputFiles('#weiboFile',{name:'weibo.txt',mimeType:'text/plain',buffer:Buffer.from(text)});
+ await load(saved);
+ await settings.getByText('新增 0 条，重复 72 条，跳过 0 条').waitFor();
+ assert(await settings.isDisabled('#weiboApply'));
+ await load('\ufeff@陈震同学\r\n＠it大智\n12345678\n12345678\n@@无效\n<script>\n\n');
+ await settings.getByText('新增 2 条，重复 2 条，跳过 2 条').waitFor();
+ assert(await listed.isVisible() && await renamed.isVisible());
+ await settings.click('#weiboApply');
+ await listed.waitFor({state:'hidden'});
+ await renamed.waitFor({state:'hidden'});
+ assert(await mention.isHidden());
+ await p.reload();
+ await mention.waitFor({state:'hidden'});
+ await listed.waitFor({state:'hidden'});
+ await settings.reload();
+ await settings.locator('#weiboList summary').filter({hasText:'74'}).waitFor();
+ console.log('OK Weibo TXT export, preview, deduplication, merge and UID filtering');
+ console.log('OK Weibo authors, usernames, profile links, mentions, switch, edits and persistence');
  assert.deepEqual(errors,[]);
  console.log('PASS');
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>await ctx?.close());

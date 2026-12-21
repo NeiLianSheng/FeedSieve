@@ -6,7 +6,7 @@ Use desktop Chrome. The manifest specifies Chrome 109 as its minimum. Use a curr
 
 ## Load the unpacked extension
 
-The [v1.8.0 Chrome ZIP](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.8.0/FeedSieve-1.8.0-chrome.zip) adds access to HTTP and HTTPS sites for per-site filtering. Review the new access in Chrome when upgrading. Scheduled AdGuard downloads use `alarms`. Disable updates or remove AdGuard under **Sites**.
+The [v1.9.0 Chrome ZIP](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.9.0/FeedSieve-1.9.0-chrome.zip) includes the [Weibo blocklist](weibo-blocklist.txt), enabled by default. Review or disable it under **Filter rules → Weibo author blocklist**. Chrome permissions are unchanged from v1.8.0. Scheduled AdGuard downloads use `alarms`. Disable updates or remove AdGuard under **Sites**.
 
 1. Download the Chrome ZIP if provided with a release, choose **Code → Download ZIP** on GitHub, or use a Git clone. Extract ZIP files completely into a permanent directory.
 2. Locate `extension/manifest.json`. Keep the accompanying `local/` directory intact. A normal Git clone includes all the model files.

@@ -54,7 +54,8 @@ label input,label select,textarea{display:block;font-weight:400;margin-top:6px;r
 #siteError{color:#a43a2b;font-size:13px;margin-top:8px}
 #igImport{margin-top:15px}
 #igImport small,#igInfo{margin:10px 0;font-size:13px}
-#igApply:disabled{opacity:.5;cursor:default}
+#igApply:disabled,#weiboApply:disabled,#weiboExport:disabled,#weiboLoad:disabled{opacity:.5;cursor:default}
+#weiboInfo{margin-top:10px;font-size:13px}
 #agPanel{padding-bottom:18px}
 #agPanel button:disabled{opacity:.6;cursor:default}
 #agState{margin-top:8px}

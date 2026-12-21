@@ -689,7 +689,7 @@
             (item.text && JSON.stringify([FeedSieve.account(item.author),FeedSieve.norm(item.text)]));
           if(identity)item.token='a:'+FeedSieve.rep.hash(identity);
         }
-        const sameContent=row && !changed && ['id','text','author','meta'].every(k=>row.item[k]===item[k]);
+        const sameContent=row && !changed && ['id','text','author','username','profileName','meta'].every(k=>row.item[k]===item[k]);
         if(!item.token){
           item.token=sameContent && typeof row.item.token==='symbol'?row.item.token:Symbol();
         }
@@ -798,6 +798,7 @@
         ...(adapter.inactive?['inert','hidden']:[]),
         ...(key==='instagram'||key==='web'?['poster','src','dir','data-post-id','contenteditable']:[]),
         ...(key==='instagram'?['role','aria-label',attr]:[]),
+        ...(key==='weibo'?['data-username','username','data-screen-name','nick-name','title','aria-label']:[]),
         ...(key==='x'?['role','lang','dir','aria-haspopup','data-expanded-url','title']:[])]
     });
   }

@@ -28,6 +28,7 @@
   "重复内容": "Duplicate posts",
   "灌水短评": "Low-effort replies",
   "个人屏蔽": "Muted by you",
+  "微博作者黑名单": "Weibo author blocklist",
   "此页面已暂停过滤。": "Filtering is paused on this page.",
   "请右击正文、链接、图片或视频。": "Right-click text, a link, an image or a video.",
   "没有稳定的帖子标识，仅在当前页面屏蔽。": "No stable post ID. Hidden on this page only.",

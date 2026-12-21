@@ -126,6 +126,80 @@ $('igApply').onclick=async()=>{
   previewIg();
   toast(result===true?t('已导入 {0} 条 Instagram 规则',add.length):t('未能保存，请重试。'));
 };
+function weiboName(value){
+  const name=value.trim().replace(/^[@＠]/,'').trim();
+  if(!F.account(name) || name.length>80 || /[@＠<>\/\\\x00-\x1f\u202a-\u202e\u2066-\u2069]/.test(name))return '';
+  return name;
+}
+let weiboText='';
+function previewWeibo(){
+  const seen=new Set(config.weiboAuthors.map(F.account)),add=[];
+  let duplicate=0,skipped=0;
+  for(const line of weiboText.split(/\r\n?|\n/)){
+    if(!line.trim())continue;
+    const name=weiboName(line);
+    if(!name){skipped++;continue;}
+    const id=F.account(name);
+    if(seen.has(id)){duplicate++;continue;}
+    seen.add(id);
+    add.push(name);
+  }
+  $('weiboInfo').textContent=t('新增 {0} 条，重复 {1} 条，跳过 {2} 条',add.length,duplicate,skipped);
+  $('weiboNew').value=add.join('\n');
+  $('weiboNew').hidden=!add.length;
+  $('weiboApply').disabled=!add.length;
+  return add;
+}
+function cancelWeibo(){
+  weiboText='';
+  $('weiboNew').value='';
+  $('weiboPreview').hidden=true;
+}
+$('weiboCancel').onclick=cancelWeibo;
+$('weiboExport').onclick=()=>downloadFile('FeedSieve-weibo.txt',config.weiboAuthors.join('\r\n'),'text/plain;charset=utf-8');
+$('weiboLoad').onclick=()=>$('weiboFile').click();
+$('weiboFile').onchange=async()=>{
+  const file=$('weiboFile').files[0];
+  $('weiboFile').value='';
+  if(!file)return;
+  cancelWeibo();
+  if(file.size>1024*1024)return toast(t('文件不能超过 1 MB'));
+  $('weiboLoad').disabled=true;
+  try{
+    weiboText=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+    previewWeibo();
+    $('weiboPreview').hidden=false;
+  }catch{toast(t('无法读取规则文件'));}
+  finally{$('weiboLoad').disabled=false;}
+};
+$('weiboApply').onclick=async()=>{
+  const add=previewWeibo();
+  if(!add.length)return;
+  $('weiboApply').disabled=true;
+  if(await save({weiboAuthors:[...config.weiboAuthors,...add]},t('已导入 {0} 条微博规则',add.length)))cancelWeibo();
+  else previewWeibo();
+};
+function drawWeiboAuthors(){
+  $('weiboSwitch').replaceChildren(row(t('折叠名单中作者的微博'),
+    t('完整昵称或用户名匹配时折叠，忽略英文大小写。正文中的提及不会触发。'),null,
+    config.weiboBlockEnabled,enabled=>save({weiboBlockEnabled:enabled})));
+  $('weiboList').querySelector('summary').textContent=t('管理名单（{0} 人）',config.weiboAuthors.length);
+  $('weiboExport').disabled=!config.weiboAuthors.length;
+  if(!$('weiboPreview').hidden)previewWeibo();
+  if($('weiboList').open)tokens('weiboAuthors');
+}
+$('weiboList').ontoggle=()=>{
+  if($('weiboList').open)tokens('weiboAuthors');
+};
+$('weiboAuthorsForm').onsubmit=async e=>{
+  e.preventDefault();
+  const input=e.currentTarget.querySelector('input');
+  const name=weiboName(input.value);
+  if(!name)return toast(t('输入完整昵称或 @用户名'));
+  const id=F.account(name);
+  if(config.weiboAuthors.some(author=>F.account(author)===id))return toast(t('名单中已有这个昵称或用户名'));
+  if(await save({weiboAuthors:[...config.weiboAuthors,name]},t('已添加「{0}」',name)))input.value='';
+};
 function renderPostRules(){
   const site=$('ruleSite').value;
   $('igImport').hidden=site!=='instagram';
@@ -269,6 +343,7 @@ function render(languageOnly=false){
   localizePage(config.language);
   drawAdguard();
   drawCustomSites();
+  drawWeiboAuthors();
   renderPostRules();
   for(const id of ['network','testNetwork','ruleSite']){
     for(const option of $(id).options)if(F.sites[option.value])option.textContent=t(F.sites[option.value][0]);
@@ -303,13 +378,16 @@ $('opinion').onsubmit=async e=>{
     test();
   }
 };
-$('export').onclick=()=>{
-  const payload=JSON.stringify({format:'FeedSieve/1',opinions:config.opinions},null,2);
+function downloadFile(filename,payload,type){
   const link=node('a');
-  link.download='FeedSieve-view.json';
-  link.href=URL.createObjectURL(new Blob([payload],{type:'application/json'}));
+  link.download=filename;
+  link.href=URL.createObjectURL(new Blob([payload],{type}));
   link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),5000);
+}
+$('export').onclick=()=>{
+  const payload=JSON.stringify({format:'FeedSieve/1',opinions:config.opinions},null,2);
+  downloadFile('FeedSieve-view.json',payload,'application/json');
 };
 let pending=[];
 $('import').onclick=()=>$('file').click();

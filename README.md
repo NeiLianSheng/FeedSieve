@@ -6,13 +6,18 @@
 
 FeedSieve is a Chrome extension that groups repeated posts, flags meaningful changes, and helps you decide whom to follow on X and Substack. It runs locally, including the multilingual model.
 
-**[Download FeedSieve v1.8.0 for Chrome](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.8.0/FeedSieve-1.8.0-chrome.zip)** · [Release notes](https://github.com/NeiLianSheng/FeedSieve/releases/tag/v1.8.0) · [SHA-256 checksums](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.8.0/FeedSieve-1.8.0-SHA256SUMS.txt)
+**[Download FeedSieve v1.9.0 for Chrome](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.9.0/FeedSieve-1.9.0-chrome.zip)** · [Release notes](https://github.com/NeiLianSheng/FeedSieve/releases/tag/v1.9.0) · [SHA-256 checksums](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.9.0/FeedSieve-1.9.0-SHA256SUMS.txt)
 
 **What changed since I last read this?** Imagine a laptop launch appears in your feed in two languages. Both posts claim 30% longer battery life. A third reports 40%. FeedSieve can fold the translation and leave the changed number visible for review.
 
 <p align="center"><img src="docs/images/semantic-feed.png" width="550" alt="Simulated X feed. Repeated translations are folded and a changed battery-life figure remains visible."></p>
 
-## What’s new in v1.8.0
+## What’s new in v1.9.0
+
+- **Weibo author blocklist.** The desktop feed now matches display names, usernames and profile IDs. The list starts enabled with 72 entries. Review or disable it under **Filter rules**.
+- **TXT files.** Export your list or preview and merge a [UTF-8 rule file](docs/weibo-blocklist.txt). Existing entries and your switch setting are preserved. No new Chrome permissions are required.
+
+### Changes in v1.8.0
 
 - **Site controls.** Right-click posts on Instagram and other websites. Add, rename, disable or remove custom hosts and edit their muted words.
 - **Local learning.** FeedSieve uses examples to find similar posts. Review or remove examples in settings. The bundled model weights stay unchanged. Substack counts now exclude inactive feed views.
@@ -57,6 +62,14 @@ Adding `https://forum.example/news` covers every page on `forum.example`. Paths 
 - In **Settings → Filter rules → Posts hidden by right-click**, select Instagram and expand **Import Instagram filters**. Preview the suggested posts filter, paste rules or load the [example TXT file](docs/instagram-filters.txt). Review new, duplicate and skipped counts before importing.
 - Only recognized suggestion labels, sponsorship labels and ad redirects are converted to reversible local filters. Imported scripts, styles, regular expressions and network rules never run. Posts without recognizable labels may need manual hiding.
 
+### Weibo author blocklist
+
+Under **Settings → Filter rules → Weibo author blocklist**, expand **Manage list** to add or remove display names or usernames. The leading `@` is optional. The filter starts enabled with 72 display names. Turning it off keeps the list and leaves right-click rules in effect.
+
+Use **Export TXT filters** to save your current list or edit the [preset TXT file](docs/weibo-blocklist.txt). Use UTF-8 text up to 1 MB with one display name, `@username` or numeric UID per line. Choose **Import TXT filters**, review the additions and counts of duplicates and skipped lines, then select **Confirm import**. Only new entries are added. The switch stays unchanged. Review your preferences before sharing the file.
+
+In the Weibo desktop feed, the list matches the author's full display name, username or account ID from the profile link, regardless of case. Only information available in the byline is used. Mentions in post text are ignored. Keep words, preferred authors and the main post on detail pages remain protected. If the site provides only a display name, only that name can match.
+
 ## Right-click actions
 
 Right-click a post on X / Twitter and open **FeedSieve**. For example, if several accounts keep promoting the same shop, right-click the shop link and choose **Block this domain**. Other posts from those accounts stay visible unless another rule matches. These actions affect your local view. They leave your account and follows unchanged.
@@ -99,7 +112,7 @@ Your choice stays in this browser. Feed labels and explanations update in open t
 
 ## Try it in a minute
 
-1. Extract `FeedSieve-1.8.0-chrome.zip` to a permanent folder, or use the source directory.
+1. Extract `FeedSieve-1.9.0-chrome.zip` to a permanent folder, or use the source directory.
 2. Open `chrome://extensions/` in desktop Chrome and enable **Developer mode**.
 3. Click **Load unpacked** and select [`extension/`](extension/), the folder containing `manifest.json`. Keep it in place.
 4. Refresh open tabs. In the extension popup, go to **All rules** → **What’s new** → **Cross-language** to [compare two sample posts](docs/images/compare-en.png).

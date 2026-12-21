@@ -29,6 +29,26 @@
 <form class="flex" id="keptForm"><input aria-label="保留词" placeholder="例如，开源项目" maxlength="64" required><button class="action">添加</button></form>
 <div id="kept" class="chips"></div>
 </div>
+<h2>微博作者黑名单</h2>
+<div class="panel">
+<div id="weiboSwitch"></div>
+<details id="weiboList">
+<summary></summary>
+<form class="flex" id="weiboAuthorsForm"><input aria-label="微博昵称或用户名" placeholder="输入完整昵称或 @用户名" maxlength="80" required><button class="action">添加</button></form>
+<div class="flex examples">
+<button type="button" id="weiboExport">导出 TXT 规则</button>
+<button type="button" id="weiboLoad">导入 TXT 规则</button>
+<input id="weiboFile" type="file" accept=".txt,text/plain" hidden>
+</div>
+<small>UTF-8 文本，每行一个昵称、@用户名或数字 UID。确认后只添加新条目，保留原名单和开关状态。</small>
+<div id="weiboPreview" hidden>
+<p id="weiboInfo" role="status"></p>
+<textarea id="weiboNew" aria-label="待添加的微博规则" rows="4" readonly></textarea>
+<div class="flex examples"><button type="button" class="action" id="weiboApply">确认导入</button><button type="button" id="weiboCancel">取消</button></div>
+</div>
+<div id="weiboAuthors" class="chips"></div>
+</details>
+</div>
 <h2>右键屏蔽</h2>
 <div class="panel padded">
 <p>右击帖子打开净读菜单。规则按平台或域名保存。「屏蔽相似内容」可用本地模型匹配不同措辞和译文。</p>

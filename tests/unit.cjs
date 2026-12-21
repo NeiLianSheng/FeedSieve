@@ -37,4 +37,32 @@ assert.throws(()=>validateOpinions([{...muted,site:'__proto__'}]));
 assert.throws(()=>validateOpinions([{...muted,date:Date.now()+1000000}]));
 assert.throws(()=>validateOpinions([{...muted,reason:5}]));
 assert.deepEqual(validateOpinions([{...muted,extra:1}]),[muted]);
-console.log('PASS 28 rule assertions');
+const weibo=evaluate({},'weibo');
+assert.equal(weibo({author:'奥卡姆剃刀',text:'今天的天气'}).reason,'微博作者黑名单');
+assert.equal(defaults.weiboAuthors.length,72);
+assert.equal(new Set(defaults.weiboAuthors.map(FeedSieve.account)).size,72);
+for(const author of defaults.weiboAuthors){
+  assert.equal(weibo({author:' @'+author.toLowerCase()+' '}).reason,'微博作者黑名单',author);
+}
+const listed={author:'熊哥AI逆袭笔记',text:'测试数据库'};
+assert(!weibo({text:'转发 @'+listed.author}).reason);
+assert(!weibo({...listed,author:listed.author+'工作室'}).reason);
+assert(!weibo({...listed,protected:true}).reason);
+assert(!evaluate({},'zhihu')(listed).reason);
+for(const config of [{enabled:false},{offSites:['weibo']},{weiboBlockEnabled:false},
+  {weiboAuthors:[]},{kept:['数据库']},{opinions:[{...recommended,site:'weibo',author:listed.author}]}]){
+  assert(!evaluate(config,'weibo')(listed).reason);
+}
+const custom=evaluate({weiboAuthors:['@示例_A','@']},'weibo');
+assert.equal(custom({author:'示例_a'}).reason,'微博作者黑名单');
+const renamed={author:'新昵称',username:'@示例_a',text:'普通内容'};
+assert.equal(custom(renamed).reason,'微博作者黑名单');
+assert.equal(custom({username:'示例_A'}).reason,'微博作者黑名单');
+assert(!custom({...renamed,username:'示例_Ab'}).reason);
+assert(!custom({...renamed,protected:true}).reason);
+assert(!evaluate({weiboAuthors:['示例_A'],kept:['普通']},'weibo')(renamed).reason);
+assert(!evaluate({weiboAuthors:['示例_A']},'zhihu')(renamed).reason);
+assert(!custom({author:'示例a'}).reason);
+assert(!custom({text:'示例_A'}).reason);
+assert(!custom(listed).reason);
+console.log('PASS rule assertions and Weibo author filters');

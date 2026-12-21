@@ -22,6 +22,20 @@
   };
   const {t}=FeedSieveI18n;
   const defaults = {language:'auto', enabled:true, muted:[], kept:[], opinions:[], peers:[], offSites:[],customSites:[],
+    weiboBlockEnabled:true,weiboAuthors:[
+      '奥卡姆剃刀','陈震同学','吴小杰WJie','前HR本人','猩猩吸猩猩','简直笑哭了',
+      '飞象网项立刚','大象观点','猫贰Max','IT大智','五桶工坊','子午侠士',
+      '朱海辉Tech','张子钿','小蒜苗长','Navis-慢点评测','南归孤夷','正直的磊哥',
+      '张轩宇2027','一针见车','黑评VVV','折腾de老猫','是奶霸','爱叨叨的Steven',
+      '未来的学习笔记','50老黄兔','李爷无为','桂哥猎手VIP777','新渠道李霸天','东方电影传奇',
+      '饭团先生Ffans','笑看红绿','贾佳HondaYes','钊哥科普','林步里','互联网料哥',
+      '电车总裁','帆视界-EV','吴师傅MasterWu','桥边男孩May','收集老照片','李英航',
+      '灰产圈_','科技先生','首席线索官','高辉_000157','生产队巡查员','趣你的书小生',
+      '朱朱董事长','老林的佛系车库','邓凳Max','基准线Ing','隔b老周','冒个大泡泡2024',
+      '博宝丽设计工作室','挖掘机小晴天','逐光智研所','大河之南111','岚论','老凡笔记-',
+      'AD手机摄影版','可颂八分酥','第十一张相片','丁声基','奥德赛_M','春哥爱说车',
+      '文活武使','清风明月小酒','卡尔Peter','车界新风尚','李子肠Lee','熊哥AI逆袭笔记'
+    ],
     profilesEnabled:true,halfLife:14,learnManual:true,learnRules:true,
     xMode:'fold', xChain:true, xEdges:[], xSemantic:'balanced', savedSources:[], interests:[],
     ...Object.fromEntries(Object.entries(rules).map(([k,v])=>[k,v[3]]))};
@@ -70,6 +84,8 @@
   const lifetime = 90*86400000;
   function evaluate(config,site) {
     const c = {...defaults,...config}, basic=compile(c), index=new Map();
+    const weiboAuthors=site==='weibo' && c.weiboBlockEnabled
+      ? new Set(c.weiboAuthors.map(account).filter(Boolean)) : null;
     function add(list,source) {
       for (const o of list) {
         if (o.site!==site) continue;
@@ -83,13 +99,16 @@
     return (item,seen)=>{
       if (!c.enabled || c.offSites.includes(site)) return {reason:'',note:''};
       if(c.hiddenPosts?.has(item.token))return {reason:'已手动屏蔽',manual:true,note:''};
-      const text=norm(item.text);
-      const hits=(index.get(account(item.author)) || []).filter(o=>
+      const text=norm(item.text),author=account(item.author);
+      const hits=(index.get(author) || []).filter(o=>
         (!o.source || Date.now()-o.date < lifetime) && (!o.words.length || o.words.some(w=>text.includes(w))));
       const own=hits.filter(o=>!o.source);
       const keep=own.some(o=>o.vote==='keep') || c.kept.some(w=>text.includes(norm(w)) && norm(w));
       const source={};
-      const reason=item.protected || keep ? '' : own.length ? '个人屏蔽' : basic(item,seen,source);
+      const blocked=weiboAuthors && (weiboAuthors.has(author) ||
+        weiboAuthors.has(account(item.username)) || weiboAuthors.has(account(item.profileName)));
+      const reason=item.protected || keep ? '' : own.length ? '个人屏蔽' :
+        blocked ? '微博作者黑名单' : basic(item,seen,source);
       const split=new Set(hits.map(o=>o.vote)).size>1;
       const note=hits.map(o=>(o.source || t('我'))+' · '+(t(o.vote==='keep'?'推荐':'少看'))+' · '+o.reason).join('\n');
       return {...source,reason,note,split,pinned:!!(item.protected || keep)};
