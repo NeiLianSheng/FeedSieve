@@ -689,7 +689,7 @@
             (item.text && JSON.stringify([FeedSieve.account(item.author),FeedSieve.norm(item.text)]));
           if(identity)item.token='a:'+FeedSieve.rep.hash(identity);
         }
-        const sameContent=row && !changed && ['id','text','author','username','profileName','meta'].every(k=>row.item[k]===item[k]);
+        const sameContent=row && !changed && ['id','text','author','username','profileName','uid','meta'].every(k=>row.item[k]===item[k]);
         if(!item.token){
           item.token=sameContent && typeof row.item.token==='symbol'?row.item.token:Symbol();
         }

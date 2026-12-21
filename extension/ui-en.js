@@ -113,7 +113,7 @@ FeedSieveI18n.register({
   "待添加的微博规则": "New Weibo filters",
   "确认导入": "Confirm import",
   "已导入 {0} 条微博规则": "Imported {0} Weibo filters",
-  "桌面版信息流": "Desktop feed",
+  "桌面版信息流与综合搜索": "Desktop feed and search results",
   "知乎": "Zhihu",
   "推荐、关注与热榜": "Recommendations, following and trending",
   "百度贴吧": "Baidu Tieba",

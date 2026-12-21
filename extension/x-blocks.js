@@ -4,7 +4,7 @@
     'instagram.com':'instagram','www.instagram.com':'instagram',
     'x.com':'x','www.x.com':'x','twitter.com':'x','www.twitter.com':'x','mobile.twitter.com':'x',
     'reddit.com':'reddit','old.reddit.com':'reddit','www.reddit.com':'reddit',
-    'weibo.com':'weibo','www.weibo.com':'weibo','www.zhihu.com':'zhihu',
+    'weibo.com':'weibo','www.weibo.com':'weibo','s.weibo.com':'weibo','www.zhihu.com':'zhihu',
     'tieba.baidu.com':'tieba','v2ex.com':'v2ex','www.v2ex.com':'v2ex','news.ycombinator.com':'hn'
   }));
   const siteForHost=host=>hosts.get(host) || (FeedSieve.discovery?.supported(host)?'substack':undefined);

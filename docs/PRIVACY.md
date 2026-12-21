@@ -1,6 +1,6 @@
 # FeedSieve Privacy Policy · 净读隐私政策
 
-FeedSieve v1.9.0 · 2026-12-21
+FeedSieve v1.9.1 · 2026-12-21
 
 [English overview](../README.md) · [中文主页](../README.zh-CN.md)
 

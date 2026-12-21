@@ -6,13 +6,17 @@
 
 净读是一款运行在本机的 Chrome 扩展。它能折叠重复消息、标出值得留意的变化，并根据你看过的内容，推荐值得长期关注的 X 作者和 Substack 刊物。
 
-**[下载 FeedSieve v1.9.0 Chrome 安装包](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.9.0/FeedSieve-1.9.0-chrome.zip)** · [更新说明](https://github.com/NeiLianSheng/FeedSieve/releases/tag/v1.9.0) · [SHA-256 校验文件](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.9.0/FeedSieve-1.9.0-SHA256SUMS.txt)
+**[下载 FeedSieve v1.9.1 Chrome 安装包](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.9.1/FeedSieve-1.9.1-chrome.zip)** · [更新说明](https://github.com/NeiLianSheng/FeedSieve/releases/tag/v1.9.1) · [SHA-256 校验文件](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.9.1/FeedSieve-1.9.1-SHA256SUMS.txt)
 
 **这条消息比上一条多说了什么？** 比如，你先看到一条新电脑续航提高 30% 的中文消息，又刷到它的英文转述。第三条把数字改成了 40%。净读可以折叠第二条，保留第三条并标出数字变化，方便你核对原文。
 
 <p align="center"><img src="docs/images/semantic-feed.png" width="550" alt="模拟 X 信息流中，重复译文已折叠，续航数字有变化的帖子仍然保留。"></p>
 
-## v1.9.0 更新
+## v1.9.1 更新
+
+- 修复微博超话等特殊作者栏和综合搜索结果漏过滤的问题。刷新已打开的微博页面即可生效。保留已有名单，无需新增 Chrome 权限。
+
+### v1.9.0 更新
 
 - **微博作者黑名单。** 桌面版信息流支持按昵称、用户名和主页 UID 折叠帖子。默认启用 72 条预置规则，可在「过滤规则」中查看或关闭。
 - **TXT 规则文件。** 可导出当前名单，或预览并合并 [UTF-8 规则文件](docs/weibo-blocklist.txt)。保留原名单和开关状态，无需新增 Chrome 权限。
@@ -68,7 +72,7 @@
 
 选择 **导出 TXT 规则** 可生成当前名单的文本文件，也可以编辑[预置名单 TXT](docs/weibo-blocklist.txt)。使用 UTF-8 编码，每行填写一个昵称、`@用户名` 或数字 UID，文件不超过 1 MB。选择 **导入 TXT 规则**，核对新增条目和重复、跳过的数量后点击 **确认导入**。导入只合并新条目，不改变开关。分享文件前请检查其中的个人偏好。
 
-在微博桌面版信息流中，作者昵称、用户名或作者主页链接中的账号标识任一完整匹配就会折叠，忽略英文大小写。只使用帖子作者栏提供的信息，正文提及不会触发。保留词、优先保留的作者和详情页主帖仍受保护。网站未提供账号信息时，只能按昵称匹配。
+微博桌面版信息流、作者主页和综合搜索（`s.weibo.com`）共用微博开关和规则。普通微博和超话微博均按主帖署名匹配，昵称、用户名或作者栏链接中的 UID 任一完整匹配就会折叠，忽略英文大小写。正文提及、引用中的作者和搜索页用户资料卡不会触发作者过滤。保留词、优先保留的作者和详情页主帖仍受保护。更新后请刷新已打开的微博和搜索页面。
 
 ## 右键操作
 
@@ -112,7 +116,7 @@
 
 ## 一分钟上手
 
-1. 将 `FeedSieve-1.9.0-chrome.zip` 完整解压到准备长期保留的文件夹，也可以直接使用源码目录。
+1. 将 `FeedSieve-1.9.1-chrome.zip` 完整解压到准备长期保留的文件夹，也可以直接使用源码目录。
 2. 用桌面版 Chrome 打开 `chrome://extensions/`，开启「开发者模式」。
 3. 点击「加载已解压的扩展程序」，选中直接包含 `manifest.json` 的 [`extension/`](extension/) 文件夹。请保留该目录。
 4. 刷新已经打开的页面。点击插件图标，进入「全部规则 → 内容增量 → 跨语言」，试试中英文转述示例。

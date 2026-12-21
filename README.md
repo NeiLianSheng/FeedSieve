@@ -6,13 +6,17 @@
 
 FeedSieve is a Chrome extension that groups repeated posts, flags meaningful changes, and helps you decide whom to follow on X and Substack. It runs locally, including the multilingual model.
 
-**[Download FeedSieve v1.9.0 for Chrome](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.9.0/FeedSieve-1.9.0-chrome.zip)** · [Release notes](https://github.com/NeiLianSheng/FeedSieve/releases/tag/v1.9.0) · [SHA-256 checksums](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.9.0/FeedSieve-1.9.0-SHA256SUMS.txt)
+**[Download FeedSieve v1.9.1 for Chrome](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.9.1/FeedSieve-1.9.1-chrome.zip)** · [Release notes](https://github.com/NeiLianSheng/FeedSieve/releases/tag/v1.9.1) · [SHA-256 checksums](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.9.1/FeedSieve-1.9.1-SHA256SUMS.txt)
 
 **What changed since I last read this?** Imagine a laptop launch appears in your feed in two languages. Both posts claim 30% longer battery life. A third reports 40%. FeedSieve can fold the translation and leave the changed number visible for review.
 
 <p align="center"><img src="docs/images/semantic-feed.png" width="550" alt="Simulated X feed. Repeated translations are folded and a changed battery-life figure remains visible."></p>
 
-## What’s new in v1.9.0
+## What’s new in v1.9.1
+
+- Weibo author filters now cover Super Topic bylines and desktop search results. Reload open Weibo tabs to apply the fix. Existing blocklists are preserved. No new Chrome permissions are required.
+
+### Changes in v1.9.0
 
 - **Weibo author blocklist.** The desktop feed now matches display names, usernames and profile IDs. The list starts enabled with 72 entries. Review or disable it under **Filter rules**.
 - **TXT files.** Export your list or preview and merge a [UTF-8 rule file](docs/weibo-blocklist.txt). Existing entries and your switch setting are preserved. No new Chrome permissions are required.
@@ -68,7 +72,7 @@ Under **Settings → Filter rules → Weibo author blocklist**, expand **Manage 
 
 Use **Export TXT filters** to save your current list or edit the [preset TXT file](docs/weibo-blocklist.txt). Use UTF-8 text up to 1 MB with one display name, `@username` or numeric UID per line. Choose **Import TXT filters**, review the additions and counts of duplicates and skipped lines, then select **Confirm import**. Only new entries are added. The switch stays unchanged. Review your preferences before sharing the file.
 
-In the Weibo desktop feed, the list matches the author's full display name, username or account ID from the profile link, regardless of case. Only information available in the byline is used. Mentions in post text are ignored. Keep words, preferred authors and the main post on detail pages remain protected. If the site provides only a display name, only that name can match.
+Weibo desktop feeds, profiles and search results (`s.weibo.com`) share the Weibo switch and rules. Regular and Super Topic posts match the main author's full display name, username or UID from byline links, regardless of case. Mentions, quoted authors and search profile cards do not trigger author filters. Keep words, preferred authors and the main post on detail pages remain protected. Reload open Weibo and search tabs after updating.
 
 ## Right-click actions
 
@@ -112,7 +116,7 @@ Your choice stays in this browser. Feed labels and explanations update in open t
 
 ## Try it in a minute
 
-1. Extract `FeedSieve-1.9.0-chrome.zip` to a permanent folder, or use the source directory.
+1. Extract `FeedSieve-1.9.1-chrome.zip` to a permanent folder, or use the source directory.
 2. Open `chrome://extensions/` in desktop Chrome and enable **Developer mode**.
 3. Click **Load unpacked** and select [`extension/`](extension/), the folder containing `manifest.json`. Keep it in place.
 4. Refresh open tabs. In the extension popup, go to **All rules** → **What’s new** → **Cross-language** to [compare two sample posts](docs/images/compare-en.png).

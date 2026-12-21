@@ -5,7 +5,7 @@
     instagram: ['Instagram','首页帖子、图片和 Reels 短视频'],
     substack: ['Substack','文章列表、刊物归档和 Notes'],
     reddit: ['Reddit','新版和旧版的帖子列表'],
-    weibo: ['微博','桌面版信息流'],
+    weibo: ['微博','桌面版信息流与综合搜索'],
     zhihu: ['知乎','推荐、关注与热榜'],
     tieba: ['百度贴吧','吧内主题列表'],
     v2ex: ['V2EX','首页、节点列表与主题回复'],
@@ -106,7 +106,8 @@
       const keep=own.some(o=>o.vote==='keep') || c.kept.some(w=>text.includes(norm(w)) && norm(w));
       const source={};
       const blocked=weiboAuthors && (weiboAuthors.has(author) ||
-        weiboAuthors.has(account(item.username)) || weiboAuthors.has(account(item.profileName)));
+        weiboAuthors.has(account(item.username)) || weiboAuthors.has(account(item.profileName)) ||
+        weiboAuthors.has(item.uid));
       const reason=item.protected || keep ? '' : own.length ? '个人屏蔽' :
         blocked ? '微博作者黑名单' : basic(item,seen,source);
       const split=new Set(hits.map(o=>o.vote)).size>1;

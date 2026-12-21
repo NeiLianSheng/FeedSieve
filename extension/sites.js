@@ -334,11 +334,16 @@
       }
     }
   }
-  function weiboAuthor(el){
+  const weiboSearch=location.hostname==='s.weibo.com';
+  const weiboLink=a=>a && /^https?:$/.test(a.protocol) && /^(?:www\.)?weibo\.com$/.test(a.hostname);
+  function weiboAuthor(el,time){
     // Read only the post byline. Mentions and quoted posts can link to other profiles.
     const byline=selector=>Array.from(el.querySelectorAll(selector)).find(node=>
-      !node.closest('[class*="_wbtext"],[node-type="feed_list_content"],.WB_text,.WB_feed_expand,[class*="Feed_retweet"],blockquote'));
-    const name=byline('header a[class*="_name_"][href],[class*="head_name"],[class*="head-info_name"],.WB_info a,header a[data-username],header a[username],header a[nick-name]');
+      !node.closest('[class*="_wbtext"],[node-type="feed_list_content"],.WB_text,.WB_feed_expand,[class*="Feed_retweet"],.card-comment,blockquote'));
+    // Topic posts use a /n/ link beside the topic. Search also has unrelated user cards.
+    const name=weiboSearch ? byline(':scope > .card > .card-feed > .content > .info a.name[href]') :
+      byline('header a[class*="_name_"][href],[class*="head_name"],[class*="head-info_name"],.WB_info a,header a[data-username],header a[username],header a[nick-name]') ||
+      byline('header [class*="_suffixbox_"] a[class*="_link_"][href],header a[class*="_link_"][href^="/n/"]');
     const link=name?.closest('a') || name?.querySelector('a');
     const username=link?.dataset.username || name?.dataset.username || el.dataset.username ||
       link?.getAttribute('username') || link?.getAttribute('data-screen-name') ||
@@ -346,13 +351,16 @@
       link?.getAttribute('nick-name') ||
       link?.title || name?.title || name?.querySelector('span[title]')?.title || link?.getAttribute('aria-label') || '';
     let profileName='';
-    if(link && /^https?:$/.test(link.protocol) && FeedSieveBlocks.siteForHost(link.hostname)==='weibo'){
+    if(weiboLink(link)){
       const path=link.pathname.match(/^\/(?:n\/|u\/)?([^/]+)\/?$/);
       if(path){
         try{profileName=decodeURIComponent(path[1]);}catch{/* Malformed profile URL. */}
       }
     }
-    return {author:name?.textContent.trim() || username || profileName,username,profileName};
+    // A /n/ byline carries the nickname. The same header's permalink carries the UID.
+    const uid=weiboLink(time) && link?.closest('header')?.contains(time)
+      ? time.pathname.match(/^\/(\d+)\/[a-z0-9]+\/?$/i)?.[1] : undefined;
+    return {author:name?.textContent.trim() || username || profileName,username,profileName,uid};
   }
   const adapters = {
     web:{selector:webSelector,cards:webCards,read:webRead,target(node){webTarget=webBlock(node);},
@@ -449,11 +457,13 @@
       }
     },
     weibo: {
-      selector:'article.woo-panel-main,article[class*="Feed_wrap"],[action-type="feed_list_item"]',
+      selector:weiboSearch ? '.card-wrap:has(> .card > .card-feed)' :
+        'article.woo-panel-main,article[class*="Feed_wrap"],[action-type="feed_list_item"]',
       read(el) {
-        return {id:el.getAttribute('mid') || el.querySelector('header a[class*="_time_"],a[class*="head-info_time"]')?.href,
-          text:text(el,'[class*="_wbtext"],[node-type="feed_list_content"],.WB_text'),
-          ...weiboAuthor(el),
+        const time=el.querySelector('header a[class*="_time_"],a[class*="head-info_time"]');
+        return {id:el.getAttribute('mid') || time?.href,
+          text:text(el,weiboSearch?':scope > .card > .card-feed > .content > p.txt':'[class*="_wbtext"],[node-type="feed_list_content"],.WB_text'),
+          ...weiboAuthor(el,time),
           ad:marked(el,'[class*="head-info"] span,[class*="head-info"] a,.WB_from a,[class*="adTag"]'),
           protected:/^\/\d+\/[a-z0-9]+\/?$/i.test(location.pathname)};
       }
