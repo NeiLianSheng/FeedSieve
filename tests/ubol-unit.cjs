@@ -17,6 +17,28 @@ const fs=require('node:fs');
   assert(rules.every(r=>r.id>3));
   assert.deepEqual(rules[0].condition.excludedResourceTypes,['main_frame','media']);
   assert.deepEqual(rules[1].condition.resourceTypes,['image']);
+  const malformed=[
+    row('block',{urlFilter:['*']}),row('allow',{requestDomains:'site.example'}),
+    row('block',{urlFilter:'*',regexFilter:'x'}),row('block',{urlFilter:'x',resourceTypes:'image'}),
+    row('block',{urlFilter:'x',isUrlFilterCaseSensitive:'false'}),
+    row('block',{urlFilter:'x',excludedResourceTypes:['script'],resourceTypes:['image']}),
+    row('block',{urlFilter:'x',requestDomains:['']}),row('block',{urlFilter:'x',requestMethods:[{}]})
+  ];
+  for(const item of malformed)await assert.rejects(compile([item],async()=>true),/invalid rule/);
+  const {download}=await import('../extension/ubol.mjs');
+  const previous=global.fetch;
+  try{
+    let calls=0;
+    global.fetch=async(url,opts)=>{
+      calls++;
+      assert.equal(opts.credentials,'omit');
+      assert.equal(opts.referrerPolicy,'no-referrer');
+      assert.equal(opts.redirect,'error');
+      return Response.json({tag_name:['2026.1218.1630']});
+    };
+    await assert.rejects(download(['easylist']),/version/);
+    assert.equal(calls,1);
+  }finally{global.fetch=previous;}
   assert.throws(()=>checkQuota(rules,5));
   assert.doesNotThrow(()=>checkQuota(rules,6));
   const scope=guards({initiatorDomains:['x.com'],excludedInitiatorDomains:['off.x.com']});

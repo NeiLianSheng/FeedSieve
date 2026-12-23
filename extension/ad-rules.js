@@ -60,5 +60,6 @@
     }
     return {keys,rules,units,sponsoredCard};
   }
-  globalThis.FeedSieveAds={compile,empty,forHost};
+  // The store build opts in to rule downloads from Settings.
+  globalThis.FeedSieveAds={compile,empty,forHost,autoDefault:true};
 })();

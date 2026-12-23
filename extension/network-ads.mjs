@@ -2,7 +2,7 @@ import './i18n.js';
 import './engine.js';
 import './discovery.js';
 import './x-blocks.js';
-import {defaults,download,guards} from './ubol.mjs';
+import {defaults,download,guards,verifiedCache} from './ubol.mjs';
 
 // The bundled filter owns ID 1, scope exceptions use 2–3 and subscriptions start at 4.
 const id=1;
@@ -50,10 +50,20 @@ async function restore(base,data){
     await dnr.updateDynamicRules({removeRuleIds:[1,2,3],addRules:[...base,...guards(base[0].condition)]});
     return true;
   }
-  const response=await (await caches.open(cacheName)).match(key(data.slot));
-  if(!response)return replace(base);
-  const rows=await response.json();
-  if(rows.length!==data.count)throw Error('cache');
+  const cache=await caches.open(cacheName);
+  let rows;
+  try{
+    if(data.slot!==0 && data.slot!==1)throw Error('cache');
+    const response=await cache.match(key(data.slot));
+    if(!response)throw Error('cache');
+    rows=await verifiedCache(await response.json(),data.count,dnr);
+  }catch{
+    await replace(base);
+    await caches.delete(cacheName);
+    await local.remove('ubolData');
+    await local.set({ubolIssue:'failed'});
+    return false;
+  }
   await replace(base,rows);
   return true;
 }

@@ -6,6 +6,8 @@
 
 ## 加载扩展
 
+以下步骤适用于 GitHub 安装包。单独打包的 Chrome 商店版保留 V2EX 阅读工具和备注，不含自动签到。商店版首次安装默认不下载规则，可在「设置 → 适用网站」分别开启 AdGuard 更新和网络规则订阅。
+
 v1.10.0 新增 `declarativeNetRequest` 权限，安装或升级时 Chrome 可能提示确认内容拦截权限。网络拦截默认关闭，可在「适用网站 → 广告过滤」开启。YouTube 赞助卡片跟随「推广广告」开关。重新加载扩展后请刷新已打开的网页。
 
 如需订阅 [uBlock Origin Lite 网络规则](../README.zh-CN.md#ublock-origin-lite-网络规则库)，在「适用网站 → uBlock Origin Lite」启用，等待显示版本和载入数。推荐组合请用 Chrome 121 或更高版本。首次下载需能访问 GitHub。若提示超出规则限额，请减少选组并点击「应用选择」。

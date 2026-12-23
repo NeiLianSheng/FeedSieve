@@ -6,13 +6,15 @@ FeedSieve v1.10.0 · 2026-12-23
 
 ## English
 
+**Chrome Web Store build.** This build omits V2EX reward claims and includes reading tools, local tags and notes. Rule downloads are off on a fresh install. In **Sites**, you can enable AdGuard updates and network lists independently. The sections below explain what each source receives. Uninstalling the extension removes its browser storage. GitHub handles network metadata according to its [privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+
 **Built-in ad filtering.** The extension requests `declarativeNetRequest` so Chrome can block selected third-party ad resources locally. The `networkAds` switch defaults to off. Chrome stores the built-in rule with bundled ad domains and initiating domain settings. These settings also scope optional subscriptions and cover subdomains. Disabling network blocking, global filtering or **Sponsored posts** removes active network rules. FeedSieve does not receive or log individual requests. YouTube ad cards are identified locally by page structure.
 
-**Optional uBlock Origin Lite lists** default to off. Enabling them also enables network blocking. On first use, on selection changes, during manual updates and during daily checks (including overdue checks on startup), FeedSieve queries the official release at `api.github.com/repos/uBlockOrigin/uBOL-home/releases/latest`. For a new release or selection it retrieves the catalog and selected network rule JSON from the matching version at `raw.githubusercontent.com/uBlockOrigin/uBOL-home/`. GitHub receives normal connection data including your IP address and the requested list names, which may indicate language preferences. Requests omit credentials, referrer, browsing data and personal filter settings. No remote code is executed.
+**Optional uBlock Origin Lite lists** default to off. Enabling them also enables network blocking. On first use, on selection changes, during manual updates and during daily checks (including overdue checks on startup), FeedSieve queries the official release at `api.github.com/repos/uBlockOrigin/uBOL-home/releases/latest`. For a new release or selection it retrieves the catalog and selected network rule JSON from the matching version at `raw.githubusercontent.com/uBlockOrigin/uBOL-home/`. GitHub receives normal connection data including your IP address and the requested list names, which may indicate language preferences. Requests omit credentials, referrer, browsing data and personal filter settings. Only block and allow conditions for eligible requests are used. The extension excludes main-frame navigation and media requests and does not execute remote code. Network lists can affect first-party as well as third-party resources.
 
 Local extension storage holds switches, selection, catalog, counts, version and update status. Cache Storage holds the last working compatible rules. Chrome keeps active dynamic rules locally. Turning off daily checks retains the cache and allows manual updates. Pausing filtering stops downloads. Disabling the library deletes its rules and cache, retaining your preferences. AdGuard downloads have a separate switch.
 
-To adapt to layout changes on X, Instagram and Substack Notes, FeedSieve compares post identifiers and the arrangement of elements within cards in the current page. These structural comparisons run in memory. FeedSieve does not save layout templates, upload page structures or retrain model weights.
+To adapt to layout changes on X, Instagram and Substack Notes, FeedSieve compares post identifiers and the arrangement of elements within cards in the current page. These structural comparisons run in memory. This automatic comparison saves no layout templates. On other sites, confirming a layout manually saves a local structural hash as described under **Page diagnostics**. FeedSieve does not upload page structures or retrain model weights.
 
 This policy covers the FeedSieve Chrome extension maintained by [NeiLianSheng](https://github.com/NeiLianSheng/FeedSieve). **FeedSieve processes feed content on your device. The extension sends no reading data to the developer, advertisers, model providers or other third parties.**
 
@@ -24,9 +26,9 @@ On X and Instagram, FeedSieve can sample visible, playing videos using a small c
 
 The reading tools use reply text, authors, reply numbers and thanks counts on the current page. Base64 decoding runs locally and inserts plain text into the page. The site can see that text. FeedSieve does not save decoded results or follow decoded links.
 
-**Sites → V2EX** stores four preferences in `chrome.storage.local`. Reading tools, decoding and member tags start enabled. Auto check-in starts disabled. Tags and private notes are keyed by V2EX username in this browser profile and shared across V2EX logins. The site may detect the tag button and whether an entry exists. Only the extension editor displays notes. Turning off tags keeps the entries. Delete them under **Manage member tags and notes**.
+**Sites → V2EX** stores preferences in `chrome.storage.local`. Reading tools, decoding and member tags start enabled. Tags and private notes are keyed by V2EX username in this browser profile and shared across V2EX logins. The site may detect the tag button and whether an entry exists. Only the extension editor displays notes. Turning off tags keeps the entries. Delete them under **Manage member tags and notes**.
 
-**Auto check-in** uses your signed-in HTTPS session on `v2ex.com`, `www.v2ex.com` or `edge.v2ex.com` while a tab is open. The extension queues tabs locally. Each tab requests `/mission/daily` and, when eligible, `/mission/daily/redeem` only on its own origin. The browser sends session cookies to V2EX. FeedSieve does not store cookies or redemption tokens. To avoid repeat claims across the three hosts it stores the last checked UTC date, confirmed usernames and, on failure, the last failed username and timestamp locally. A check on a new day replaces that record. Incognito tabs skip tags and check-in. These features require no additional browser permissions.
+**Auto check-in (GitHub build only)** starts disabled. It uses your signed-in HTTPS session on `v2ex.com`, `www.v2ex.com` or `edge.v2ex.com` while a tab is open. The extension queues tabs locally. Each tab requests `/mission/daily` and, when eligible, `/mission/daily/redeem` only on its own origin. The browser sends session cookies to V2EX. FeedSieve does not store cookies or redemption tokens. To avoid repeat claims across the three hosts it stores the last checked UTC date, confirmed usernames and, on failure, the last failed username and timestamp locally. A check on a new day replaces that record. Incognito tabs skip tags and check-in. These features require no additional browser permissions.
 
 ### Weibo author blocklist
 
@@ -46,7 +48,7 @@ FeedSieve runs without an account, analytics service or remote inference endpoin
 
 Custom sites store the hostname, optional display name, enabled state and site-specific muted words locally. Adding a URL discards the path, query and fragment. Deleting a custom site removes that entry and its muted words. Independently saved right-click rules and post IDs stay under their original hostname until you remove them. Empty storage keys can retain the hostname. Instagram filter files are parsed locally. Only recognized filter identifiers are saved after confirmation. FeedSieve never executes downloaded scripts or styles.
 
-By default, the extension checks two fixed public AdGuard Base filter files at raw.githubusercontent.com at installation, daily via Chrome alarms, and on startup if overdue. Manual updates use the same endpoints. GitHub receives the usual connection information including IP address. Requests omit credentials and referrer and contain no browsing data, user rules or identifiers from FeedSieve. The update stores literal element IDs, class names, domain mappings and exceptions, Instagram sponsorship labels, counts and update status locally. The extension checks page element IDs and classes against the cached lists on enabled sites. Use **Sites → AdGuard filters** to pause downloads and keep the cache, or remove the source to stop downloads and clear the cache. This setting is independent of pausing page filtering.
+AdGuard updates default to **off in the Chrome Web Store build** and **on in the GitHub build**. An explicit saved choice takes precedence. When enabled, FeedSieve checks two fixed public AdGuard Base filter files at raw.githubusercontent.com upon activation if needed, daily via Chrome alarms and on startup if overdue. Manual updates use the same endpoints. GitHub receives the usual connection information including IP address. Requests omit credentials and referrer and contain no browsing data, user rules or identifiers from FeedSieve. The update stores literal element IDs, class names, domain mappings and exceptions, Instagram sponsorship labels, counts and update status locally. The extension checks page element IDs and classes against the cached lists on enabled sites. Use **Sites → AdGuard filters** to pause downloads and keep the cache, or remove the source to stop downloads and clear the cache. This setting is independent of pausing page filtering.
 
 Choosing **Hide this post** saves the latest 500 individual hides per platform or hostname in `chrome.storage.local`. These contain post IDs or local fingerprints derived from an identifier, author, text, link or media path. Instagram uses a post shortcode when available. Reels without a permalink can use a fingerprint of the author and caption. This list contains no raw post text or links. Use **Undo hide** on a notice or **Undo all** under **Individual posts** in settings. Cards without a usable identifier keep individual hides in page memory only.
 
@@ -76,13 +78,15 @@ Updates appear on this page with a revised date. For questions, [open a project 
 
 ## 中文
 
+**Chrome 商店版**保留 V2EX 阅读工具、本地标签和备注，不包含自动领取奖励功能。全新安装默认不下载规则。在「适用网站」可以分别开启 AdGuard 更新与网络规则订阅。下文列明各规则源会收到的信息。卸载扩展会移除其浏览器存储。GitHub 根据其[隐私声明](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)处理网络连接信息。
+
 **内置广告过滤。** 扩展新增 `declarativeNetRequest`，供 Chrome 在本机拦截部分第三方广告资源。`networkAds` 开关默认关闭。Chrome 保存包含内置广告域名和发起域名设置的动态规则。发起域名设置也适用于可选订阅，覆盖子域名。关闭网络拦截、全局过滤或「推广广告」会移除正在生效的网络规则。净读不接收或记录单次请求。YouTube 赞助卡片在本机根据网页结构识别。
 
-**可选的 uBlock Origin Lite 订阅**默认关闭。启用时也会打开网络拦截。首次启用、应用新选组、手动更新及每日检查时（含启动时补查），净读通过 `api.github.com/repos/uBlockOrigin/uBOL-home/releases/latest` 查询官方版本。版本或选组变化时，从 `raw.githubusercontent.com/uBlockOrigin/uBOL-home/` 对应版本下载目录和选中组的网络规则 JSON。GitHub 会收到 IP 地址等连接信息和请求的规则组名称，可能由此推断语言偏好。请求不携带凭据、来源页、浏览数据或个人过滤设置，不执行远程代码。
+**可选的 uBlock Origin Lite 订阅**默认关闭。启用时也会打开网络拦截。首次启用、应用新选组、手动更新及每日检查时（含启动时补查），净读通过 `api.github.com/repos/uBlockOrigin/uBOL-home/releases/latest` 查询官方版本。版本或选组变化时，从 `raw.githubusercontent.com/uBlockOrigin/uBOL-home/` 对应版本下载目录和选中组的网络规则 JSON。GitHub 会收到 IP 地址等连接信息和请求的规则组名称，可能由此推断语言偏好。请求不携带凭据、来源页、浏览数据或个人过滤设置，仅使用兼容的拦截和放行条件，排除主框架导航及媒体请求，不执行远程代码。订阅规则可能同时影响第一方和第三方资源。
 
 扩展在本机保存开关、选组、目录、数量、版本和更新状态，在 Cache Storage 缓存上次成功的兼容规则。Chrome 在本机保存生效的动态规则。关闭每日更新会保留缓存，仍可手动更新。暂停过滤会停止下载。关闭规则库会删除其规则和缓存，保留个人偏好。AdGuard 下载由独立开关控制。
 
-为适应 X、Instagram 和 Substack 短帖的页面改版，净读会在当前页面内存中比对帖子标识和卡片内的元素位置。净读不会保存布局模板、上传网页结构或重新训练模型权重。
+为适应 X、Instagram 和 Substack 短帖的页面改版，净读会在当前页面内存中比对帖子标识和卡片内的元素位置。这种自动比对不保存模板。其他网站上主动确认的模板会在本机保存结构指纹，详见下文「页面诊断」。净读不会上传网页结构或重新训练模型权重。
 
 本政策适用于 [NeiLianSheng 维护的净读 FeedSieve](https://github.com/NeiLianSheng/FeedSieve) Chrome 扩展。**内容分析在你的设备上进行。扩展不向开发者、广告商、模型提供方或其他第三方发送阅读数据。**
 
@@ -94,9 +98,9 @@ Updates appear on this page with a revised date. For questions, [open a project 
 
 阅读增强使用当前页面已有的回复正文、作者、楼层和感谢数。Base64 解码在本机完成，结果作为纯文本插入页面，网站可以读取这些文本。净读不保存解码结果，也不会访问解码出的链接。
 
-「适用网站 → V2EX」的四项偏好保存在 `chrome.storage.local`。阅读增强、自动解码、用户标签默认开启，自动签到默认关闭。标签和备注按 V2EX 用户名保存在当前浏览器配置中，切换登录账号后仍可使用。网站可能察觉标签按钮和标记状态。个人备注仅在扩展编辑页显示。关闭标签功能会保留记录，可在「管理用户标签和备注」中删除。
+「适用网站 → V2EX」的偏好保存在 `chrome.storage.local`。阅读增强、自动解码、用户标签默认开启。标签和备注按 V2EX 用户名保存在当前浏览器配置中，切换登录账号后仍可使用。网站可能察觉标签按钮和标记状态。个人备注仅在扩展编辑页显示。关闭标签功能会保留记录，可在「管理用户标签和备注」中删除。
 
-**自动签到**仅在打开 `v2ex.com`、`www.v2ex.com` 或 `edge.v2ex.com` 的 HTTPS 标签页时运行。净读在本机安排各标签页依次检查。每个标签页只使用当前域名的登录会话请求同站的 `/mission/daily`，有可领取奖励时再请求 `/mission/daily/redeem`。浏览器向 V2EX 携带登录 Cookie，净读不保存 Cookie 或领取凭据。为避免三个域名重复领取，本机记录最近检查的 UTC 日期、已确认签到的用户名，以及最近一次失败时的用户名和时间。新一天的检查会替换旧记录。无痕窗口不显示标签，也不自动签到。以上功能无需新增浏览器权限。
+**自动签到（仅 GitHub 版）**默认关闭，仅在打开 `v2ex.com`、`www.v2ex.com` 或 `edge.v2ex.com` 的 HTTPS 标签页时运行。净读在本机安排各标签页依次检查。每个标签页只使用当前域名的登录会话请求同站的 `/mission/daily`，有可领取奖励时再请求 `/mission/daily/redeem`。浏览器向 V2EX 携带登录 Cookie，净读不保存 Cookie 或领取凭据。为避免三个域名重复领取，本机记录最近检查的 UTC 日期、已确认签到的用户名，以及最近一次失败时的用户名和时间。新一天的检查会替换旧记录。无痕窗口不显示标签，也不自动签到。以上功能无需新增浏览器权限。
 
 ### 微博作者黑名单
 
@@ -116,7 +120,7 @@ Updates appear on this page with a revised date. For questions, [open a project 
 
 自定义网站在本机保存域名、可选显示名、启用状态和本站屏蔽词。添加网址时会丢弃路径、查询参数和片段。删除自定义网站会移除该条目和本站屏蔽词，独立保存的右键规则和单帖记录仍归原域名管理，直至单独移除。空存储键可能仍含域名。Instagram 规则文件在本机解析，确认导入后仅保存能识别的规则标识，不执行下载的脚本或样式。
 
-默认在安装时、每天定时以及启动时发现更新已过期时，从 raw.githubusercontent.com 获取两个固定的公开 AdGuard 基础规则文件。手动更新也访问该地址。GitHub 会收到 IP 地址等普通连接信息。请求不携带凭据、来源页、浏览内容、用户规则或净读生成的身份标识。本机缓存元素 ID、类名、域名匹配和例外、Instagram 赞助标签、规则数量及更新时间和状态。已启用的网站会在本机按元素 ID 和类名匹配缓存规则。可在「适用网站 → AdGuard 规则」关闭更新并保留缓存，或移除规则源以停止请求并清空缓存。暂停页面过滤不会关闭更新。
+AdGuard 更新在 **Chrome 商店版默认关闭**，在 **GitHub 版默认开启**，已明确保存的选择优先。开启后，在启用时按需检查、每天定时以及启动时发现更新已过期时，从 raw.githubusercontent.com 获取两个固定的公开 AdGuard 基础规则文件。手动更新也访问该地址。GitHub 会收到 IP 地址等普通连接信息。请求不携带凭据、来源页、浏览内容、用户规则或净读生成的身份标识。本机缓存元素 ID、类名、域名匹配和例外、Instagram 赞助标签、规则数量及更新时间和状态。已启用的网站会在本机按元素 ID 和类名匹配缓存规则。可在「适用网站 → AdGuard 规则」关闭更新并保留缓存，或移除规则源以停止请求并清空缓存。暂停页面过滤不会关闭更新。
 
 选择「屏蔽这条帖子」时，净读在 `chrome.storage.local` 中按平台或域名分别保留最近 500 条帖子编号，或无编号卡片的本地指纹。指纹可由标识符、作者、正文、外链或媒体路径生成。Instagram 优先使用帖子短码，没有固定链接的 Reels 可使用作者与说明文字的指纹。单帖记录不保存原文或链接。可点击折叠条上的「撤销屏蔽」，或到设置中的「单条帖子」点击「全部撤销」。缺少可用标识的单帖只在当前页面内存中记录。
 

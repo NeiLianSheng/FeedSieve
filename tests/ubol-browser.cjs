@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
 const {chromium}=require('playwright');
 const waitExtension=require('./wait-extension.cjs');
-const dir=path.resolve('extension');
+const dir=path.resolve(process.argv[2]||'extension');
 fs.mkdirSync('test-results',{recursive:true});
 const profile=fs.mkdtempSync(path.resolve('test-results','ubol-'));
 let ctx;
@@ -24,6 +24,7 @@ let ctx;
     self.calls=[];
     self.fetch=async (url,opts)=>{
       if(!String(url).includes('uBlockOrigin/uBOL-home/'))return original(url,opts);
+      if(opts.credentials!=='omit'||opts.referrerPolicy!=='no-referrer'||opts.redirect!=='error')throw Error('Unsafe fetch');
       self.calls.push(url);
       if(self.fail)return new Response('',{status:503});
       if(url.endsWith('releases/latest'))return Response.json({tag_name:self.version||'2026.1218.1630'});
@@ -74,6 +75,23 @@ let ctx;
   await ui.click('#ubolApply');
   await count(6);
   await waitExtension(ui,async()=>(await chrome.storage.local.get('ubolData')).ubolData.count===6);
+  // A cache from an older build must not bypass the current download policy.
+  await set({networkAds:false});
+  await count(0);
+  await worker.evaluate(async()=>{
+    const cache=await caches.open('feedsieve-ubol');
+    const {ubolData}=await chrome.storage.local.get('ubolData');
+    const key='https://feedsieve.invalid/ubol/'+ubolData.slot;
+    const rows=await (await cache.match(key)).json();
+    rows[0].condition.resourceTypes=['main_frame'];
+    delete rows[0].condition.excludedResourceTypes;
+    await cache.put(key,Response.json(rows));
+  });
+  await set({networkAds:true});
+  await waitExtension(ui,async()=>(await chrome.declarativeNetRequest.getDynamicRules()).some(r=>r.id===1));
+  assert.deepEqual(await ui.evaluate(async()=>(await chrome.declarativeNetRequest.getDynamicRules()).map(r=>r.id)),[1]);
+  await ui.click('#ubolUpdate');
+  await count(6);
   await worker.evaluate(()=>{self.fetch=(url,{signal})=>new Promise((_,reject)=>{
     signal.addEventListener('abort',()=>{self.cancelled=true;reject(signal.reason);});
   });});

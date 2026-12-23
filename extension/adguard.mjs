@@ -5,6 +5,7 @@ const source='https://raw.githubusercontent.com/AdguardTeam/AdguardFilters/maste
 const commonSource=source.replace('specific.txt','general_elemhide.txt');
 const alarm='adguard-base';
 const maxBytes=6*1024*1024;
+const igDefault=FeedSieveAds.autoDefault;
 export function extractLabels(text){
   const labels=new Set();
   for(const line of text.split(/\r?\n/)){
@@ -36,7 +37,7 @@ async function download(url,signal){
 }
 let pending,controller;
 async function run(force){
-  const {igAuto,igUpdated,igRemoved,agCount}=await chrome.storage.local.get({igAuto:true,igUpdated:0,igRemoved:false,agCount:0});
+  const {igAuto,igUpdated,igRemoved,agCount}=await chrome.storage.local.get({igAuto:igDefault,igUpdated:0,igRemoved:false,agCount:0});
   if(!igAuto || igRemoved || (!force && agCount && Date.now()-igUpdated<86400000))return false;
   const request=controller=new AbortController();
   const timer=setTimeout(()=>request.abort(),25000);
@@ -47,12 +48,12 @@ async function run(force){
     // Site-specific label formats can change independently of cosmetic rules.
     let igLabels;
     try{igLabels=extractLabels(specific);}catch{igLabels=(await chrome.storage.local.get({igLabels:[]})).igLabels;}
-    if(request.signal.aborted || !(await chrome.storage.local.get({igAuto:true})).igAuto)return false;
+    if(request.signal.aborted || !(await chrome.storage.local.get({igAuto:igDefault})).igAuto)return false;
     await chrome.storage.local.set({...rules,igLabels,igUpdated:Date.now(),igFailed:false});
     return true;
   }catch{
     request.abort();
-    if((await chrome.storage.local.get({igAuto:true})).igAuto)await chrome.storage.local.set({igFailed:true});
+    if((await chrome.storage.local.get({igAuto:igDefault})).igAuto)await chrome.storage.local.set({igFailed:true});
     return false;
   }finally{
     clearTimeout(timer);
@@ -64,7 +65,7 @@ function update(force=false){
 }
 async function schedule(){
   await chrome.alarms.clear('instagram-labels');
-  const {igAuto,igRemoved}=await chrome.storage.local.get({igAuto:true,igRemoved:false});
+  const {igAuto,igRemoved}=await chrome.storage.local.get({igAuto:igDefault,igRemoved:false});
   if(!igAuto || igRemoved){
     controller?.abort();
     await chrome.alarms.clear(alarm);

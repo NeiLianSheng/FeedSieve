@@ -59,3 +59,7 @@ python scripts/package.py
 The Chrome ZIP and SHA-256 file appear in `dist/`. Extract the ZIP and load `extension/` once before publishing. Retain all third-party notices. The workflow checks and packages locally on the runner. It does not publish releases.
 
 发布前核对版本并运行测试。使用 Python 3.10 或更高版本执行打包脚本，在 `dist/` 中获取安装包和校验文件。请解压后加载 `extension/` 复核，保留第三方许可。持续集成只做检查与打包，不会自动发布。
+
+For a local Chrome Web Store build, run `python -B scripts/package_store.py`. Load the extracted ZIP root. This variant includes an offline privacy policy, excludes V2EX daily claims and starts with rule downloads off. Run `node tests/v2ex-tools.cjs --store <extracted-directory>` and `node tests/ubol-browser.cjs <extracted-directory>` against it. The script does not upload anything.
+
+执行 `python -B scripts/package_store.py` 生成本地商店包。解压后加载根目录，按上面的命令验证。商店包内含离线隐私政策，不含 V2EX 自动签到，首次安装默认关闭规则下载。打包脚本不会上传或送审。

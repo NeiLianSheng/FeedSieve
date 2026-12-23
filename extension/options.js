@@ -566,7 +566,7 @@ $('clearHidden').onclick=async()=>{
   toast(ok?t('已撤销全部单帖屏蔽'):t('未能保存，请重试。'));
 };
 const optionDefaults={...F.defaults,networkAds:false,ubolEnabled:false,ubolAuto:true,ubolSelected:null,ubolData:null,ubolIssue:'',
-  agCount:0,igAuto:true,igLabels:[],igUpdated:0,igFailed:false,igRemoved:false};
+  agCount:0,igAuto:FeedSieveAds.autoDefault,igLabels:[],igUpdated:0,igFailed:false,igRemoved:false};
 for(const key of Object.keys(F.sites)){
   optionDefaults[key+'Rules']=[];
   optionDefaults[key+'Hidden']=[];

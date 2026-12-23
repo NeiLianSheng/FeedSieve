@@ -27,12 +27,28 @@ export function guards({initiatorDomains,excludedInitiatorDomains}){
 const fields=new Set(['urlFilter','regexFilter','isUrlFilterCaseSensitive','requestDomains','excludedRequestDomains',
   'initiatorDomains','excludedInitiatorDomains','domainType','resourceTypes','excludedResourceTypes','requestMethods','excludedRequestMethods']);
 const protectedTypes=['main_frame','media'];
+function validCondition(c){
+  if(Array.isArray(c) || ('urlFilter' in c && 'regexFilter' in c) ||
+     ('resourceTypes' in c && 'excludedResourceTypes' in c) ||
+     ('requestMethods' in c && 'excludedRequestMethods' in c))return false;
+  for(const [key,value] of Object.entries(c)){
+    if(key==='isUrlFilterCaseSensitive'){
+      if(typeof value!=='boolean')return false;
+    }else if(key==='domainType'){
+      if(value!=='firstParty' && value!=='thirdParty')return false;
+    }else if(key==='urlFilter' || key==='regexFilter'){
+      if(typeof value!=='string' || !value.trim())return false;
+    }else if(!Array.isArray(value) || !value.length || value.some(v=>typeof v!=='string' || !v.trim()))return false;
+  }
+  return true;
+}
 export async function compile(input,supported){
   const rules=[];
   for(const {action,condition,priority=1} of input){
     if(!condition || typeof condition!=='object' || !action || !Number.isInteger(priority) || priority<1 || priority>=10000)
       throw Error('invalid rule');
     if(!['block','allow'].includes(action.type) || Object.keys(condition).some(k=>!fields.has(k)))continue;
+    if(!validCondition(condition))throw Error('invalid rule');
     if(!condition.urlFilter && !condition.regexFilter && !condition.requestDomains?.length && !condition.initiatorDomains?.length)continue;
     const c={...condition};
     if(c.resourceTypes){
@@ -44,6 +60,18 @@ export async function compile(input,supported){
   }
   return {rules,skipped:input.length-rules.length};
 }
+// Rebuild from the same allowlist even for older caches. Never pass cached
+// action objects, rule IDs or extra fields straight to the browser.
+export async function verifiedCache(input,count,dnr){
+  const max=dnr.MAX_NUMBER_OF_DYNAMIC_RULES||5000;
+  if(!Array.isArray(input) || !input.length || input.length!==count || count+3>max)throw Error('cache');
+  const {rules,skipped}=await compile(input,regexCheck(dnr));
+  if(skipped)throw Error('cache');
+  checkQuota(rules,max);
+  return rules;
+}
+const regexCheck=dnr=>async(regex,isCaseSensitive)=>
+  (await dnr.isRegexSupported({regex,isCaseSensitive})).isSupported;
 export function checkQuota(rules,max){
   if(rules.length+3>max || rules.filter(r=>r.condition.regexFilter).length>1000)throw Error('quota');
 }
@@ -62,8 +90,9 @@ async function json(url,signal,limit){
   return JSON.parse(text+decoder.decode());
 }
 export async function download(ids,signal,previous){
+  if(!Array.isArray(ids) || !ids.length || ids.length>150 || !ids.every(validId))throw Error('selection');
   const {tag_name:version}=await json(release,signal,256*1024);
-  if(!/^\d{4}\.\d{1,4}\.\d{1,4}(?:\.\d+)?$/.test(version))throw Error('version');
+  if(typeof version!=='string' || !/^\d{4}\.\d{1,4}\.\d{1,4}(?:\.\d{1,10})?$/.test(version))throw Error('version');
   if(previous?.version===version && JSON.stringify(previous.ids)===JSON.stringify(ids))return null;
   const base=raw+version+'/chromium/rulesets/';
   const lists=catalog(await json(base+'ruleset-details.json',signal,256*1024));
@@ -89,8 +118,7 @@ export async function download(ids,signal,previous){
   }
   await Promise.all([next(),next(),next(),next()]);
   const dnr=chrome.declarativeNetRequest;
-  const {rules,skipped}=await compile(parts.flat(),async(regex,isCaseSensitive)=>
-    (await dnr.isRegexSupported({regex,isCaseSensitive})).isSupported);
+  const {rules,skipped}=await compile(parts.flat(),regexCheck(dnr));
   if(!rules.length)throw Error('empty');
   checkQuota(rules,dnr.MAX_NUMBER_OF_DYNAMIC_RULES||5000);
   return {version,lists,ids,rules,skipped};

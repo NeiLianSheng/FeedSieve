@@ -18,6 +18,8 @@
 <main>
 <section id="filters">
 <h1>过滤规则</h1><p class="sub">折叠不想看的内容。你可以随时在原位展开。</p>
+<p class="sub"><span>净读在本机读取网址、帖子和作者来过滤内容，在 X 和 Substack 使用可见时长推荐来源，在 X 和 Instagram 比对视频、音轨和字幕。</span>
+<a href="https://github.com/NeiLianSheng/FeedSieve/blob/main/docs/PRIVACY.md" target="_blank" rel="noopener noreferrer">隐私政策和数据管理</a></p>
 <div class="panel" id="rules"></div>
 <h2 id="words">关键词</h2>
 <div class="panel padded">
@@ -183,11 +185,13 @@
 <h2>广告过滤</h2>
 <div class="panel">
 <div id="networkAds"></div>
+<small>网络拦截默认关闭。开启后，Chrome 使用 declarativeNetRequest 在本机按发起域名及其子域名执行规则。净读不会读取请求正文。</small>
 <small>「推广广告」会折叠 YouTube 首页和搜索列表中的赞助卡片。网络拦截仅影响新请求，切换后可刷新网页。不拦截视频流。</small>
 </div>
 <h2>uBlock Origin Lite</h2>
 <div class="panel" id="ubolPanel">
 <div id="ubolSwitch"></div>
+<small>下载时 GitHub 会收到 IP 地址和所选规则组名称，可能反映语言偏好。请求不带凭据、来源页或浏览内容。</small>
 <div id="ubolAuto"></div>
 <small id="ubolStatus" role="status"></small>
 <details>
@@ -205,7 +209,7 @@
 <div id="agSwitch"></div>
 <small id="agState" role="status"></small>
 <div class="flex examples"><button id="agUpdate">立即更新</button><button id="agRemove" class="remove">移除 AdGuard</button><button id="agRestore" hidden>重新启用 AdGuard</button></div>
-<small>每天从 GitHub 同步 AdGuard 基础规则，按全站和域名匹配广告元素。关闭更新后继续使用缓存。移除后停止更新并清空缓存，不影响个人规则。</small>
+<small>开启后每天从 GitHub 下载 AdGuard 基础规则。GitHub 会收到 IP 地址，不会收到浏览内容。暂停过滤不会停止更新。关闭更新保留缓存，移除后清空缓存。</small>
 </div>
 </section>
 </main>

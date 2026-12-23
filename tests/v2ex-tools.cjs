@@ -1,5 +1,6 @@
 const assert=require('node:assert/strict'),{chromium}=require('playwright');
-const dir=require('node:path').resolve('extension');
+const store=process.argv[2]==='--store';
+const dir=require('node:path').resolve(store?process.argv[3]:'extension');
 const encode=text=>Buffer.from(text).toString('base64');
 const login=user=>user?`<div id="Top"><div class="tools"><a href="/member/${user}">${user}</a></div></div>`:'';
 const topic=`<div class="box"><div class="header"><small><a href="/member/Alice">Alice</a></small></div>
@@ -75,6 +76,32 @@ async function test(){
     await p.locator('[data-marked]').waitFor({state:'detached'});
     assert.deepEqual(requests,[],'no network by default');
     const check=ui.getByRole('switch',{name:'V2EX 自动签到'});
+    if(store){
+      assert.equal(await check.count(),0);
+      assert.equal(await ui.locator('#v2Tools input').count(),3);
+      assert.equal(await ui.locator('#agSwitch input').isChecked(),false);
+      assert.equal(await ui.locator('#networkAds input').isChecked(),false);
+      assert.equal(await ui.locator('#ubolSwitch input').isChecked(),false);
+      assert.equal(await ui.evaluate(async()=>(await chrome.declarativeNetRequest.getDynamicRules()).length),0);
+      assert(!await ui.evaluate(()=>chrome.alarms.get('adguard-base')));
+      // A stale unpacked preference should have no effect on the store build.
+      await save({v2exCheckIn:true});
+      await p.reload();
+      await decoded.first().waitFor();
+      assert.deepEqual(requests,[]);
+      await ui.locator('a[href="#filters"]').click();
+      const opened=ctx.waitForEvent('page');
+      await ui.getByRole('link',{name:'隐私政策和数据管理'}).click();
+      const policy=await opened;
+      await policy.waitForURL('chrome-extension://'+id+'/privacy.html');
+      const text=await policy.locator('body').innerText();
+      assert.match(text,/Limited Use/);
+      assert.match(text,/Chrome 商店版默认关闭/);
+      assert.doesNotMatch(text,/mission\/daily|redeem/);
+      assert.deepEqual(errors,[]);
+      console.log('PASS store defaults, offline privacy policy, V2EX reading and notes without daily requests');
+      return;
+    }
     await check.check();
     await p.getByText('V2EX 今日签到成功').waitFor();
     const expected=(path,origin=www)=>[origin,path,'GET',null];

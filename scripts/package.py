@@ -13,7 +13,7 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def build():
+def sources():
     manifest = read(APP / "manifest.json")
     version = manifest["version"]
     if version != read(ROOT / "package.json")["version"]:
@@ -38,12 +38,18 @@ def build():
               [*assets, "tokenizer.mjs", "NOTICE.txt", "Apache-2.0.txt",
                "ORT-License.txt", "ORT-Notices.txt"]]
 
+    for path in files:
+        if path.is_symlink() or not path.is_file():
+            raise ValueError(path)
+    return version, sorted(files)
+
+
+def build():
+    version, files = sources()
     DIST.mkdir(exist_ok=True)
     target = DIST / f"FeedSieve-{version}-chrome.zip"
     with ZipFile(target, "w") as archive:
-        for path in sorted(files):
-            if path.is_symlink() or not path.is_file():
-                raise ValueError(path)
+        for path in files:
             entry = ZipInfo(path.relative_to(ROOT).as_posix())
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16

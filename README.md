@@ -14,6 +14,8 @@ FeedSieve is a Chrome extension that groups repeated posts, flags meaningful cha
 
 ## What’s new in v1.10.0
 
+The downloads on this page are GitHub builds. The separate Chrome Web Store build omits V2EX auto check-in and starts with AdGuard downloads off. It retains V2EX reading tools, tags and local notes. Enable rule downloads under **Settings → Sites**. [Privacy and data controls](docs/PRIVACY.md)
+
 - **Dynamic pages.** FeedSieve checks new and edited items in batches. A banner beside a long feed no longer triggers a full scan. Use **Page diagnostics** to inspect matches, pick a block and save its layout.
 - **Video deduplication.** Compare frames, audio and subtitles on X and Instagram locally. Experimental offline transcription is off by default.
 - **Ad filtering.** Identify sponsored YouTube cards. The new `declarativeNetRequest` permission supports optional third-party ad blocking and uBlock Origin Lite network lists. Both network features default to off.

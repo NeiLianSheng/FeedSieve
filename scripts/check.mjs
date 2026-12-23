@@ -20,7 +20,10 @@ const files = ['network-ads.mjs','ubol.mjs','ubol-catalog.json',manifest.action.
 
 for (const name of readdirSync(app)) {
   if (name.endsWith('.html')) {
-    const links = read(join(app, name)).matchAll(/(?:src|href)="([^"#?]+)/g);
+    // Only the user-opened policy link is external. Still check all script and asset URLs.
+    const html = read(join(app, name));
+    const policy = '<a href="https://github.com/NeiLianSheng/FeedSieve/blob/main/docs/PRIVACY.md" target="_blank" rel="noopener noreferrer">';
+    const links = (name==='options.html' ? html.replace(policy,'') : html).matchAll(/(?:src|href)="([^"#?]+)/g);
     for (const [, link] of links) files.push(link);
   }
   if (name.endsWith('.js') || name.endsWith('.mjs')) {

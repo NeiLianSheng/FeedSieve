@@ -6,6 +6,8 @@ Use desktop Chrome. The manifest specifies Chrome 109 as its minimum. Use a curr
 
 ## Load the unpacked extension
 
+These instructions cover the GitHub ZIP. The separate Chrome Web Store build keeps V2EX reading tools and notes, omits auto check-in and defaults to no rule downloads. You can enable AdGuard updates or network lists under **Settings → Sites**.
+
 Version 1.10.0 adds `declarativeNetRequest`. Chrome may ask you to confirm content blocking on install or upgrade. Network filtering defaults to off. Enable it under **Sites → Ad filtering**. YouTube ad cards follow **Sponsored posts**. Refresh open pages after reloading the extension.
 
 To subscribe to [uBlock Origin Lite network lists](../README.md#ublock-origin-lite-network-lists), enable them under **Sites → uBlock Origin Lite** and wait for the version and loaded count. Use Chrome 121+ for the recommended set. Initial download requires GitHub access. If you reach Chrome's limit, choose fewer lists and click **Apply selection**.
