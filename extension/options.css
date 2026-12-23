@@ -61,6 +61,13 @@ label input,label select,textarea{display:block;font-weight:400;margin-top:6px;r
 #igApply:disabled,#weiboApply:disabled,#weiboExport:disabled,#weiboLoad:disabled{opacity:.5;cursor:default}
 #weiboInfo{margin-top:10px;font-size:13px}
 #agPanel{padding-bottom:18px}
+#ubolPanel{padding-bottom:18px}
+#ubolPanel details,#ubolCount{margin-top:12px}
+#ubolPanel button:disabled{opacity:.55;cursor:default}
+#ubolLists{max-height:310px;overflow:auto;margin-top:10px;padding:0 10px;border:1px solid var(--line);border-radius:10px}
+#ubolLists .row{min-height:38px;padding:7px 0;gap:8px;font-size:13px;overflow-wrap:anywhere}
+#ubolLists input{width:16px;height:16px;flex:none;margin:0;accent-color:var(--green)}
+#ubolLists small{margin:0;font-variant-numeric:tabular-nums}
 #agPanel button:disabled{opacity:.6;cursor:default}
 #agState{margin-top:8px}
 #peers>.panel{margin-top:12px}

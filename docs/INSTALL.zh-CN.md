@@ -6,7 +6,11 @@
 
 ## 加载扩展
 
-[v1.9.1 Chrome 安装包](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.9.1/FeedSieve-1.9.1-chrome.zip) 包含默认启用的[微博作者黑名单](weibo-blocklist.txt)，可在「过滤规则 → 微博作者黑名单」中查看或关闭。与 v1.8.0 相比没有新增 Chrome 权限。AdGuard 定时下载使用 `alarms`，可在「适用网站」关闭更新或移除 AdGuard。
+v1.10.0 新增 `declarativeNetRequest` 权限，安装或升级时 Chrome 可能提示确认内容拦截权限。网络拦截默认关闭，可在「适用网站 → 广告过滤」开启。YouTube 赞助卡片跟随「推广广告」开关。重新加载扩展后请刷新已打开的网页。
+
+如需订阅 [uBlock Origin Lite 网络规则](../README.zh-CN.md#ublock-origin-lite-网络规则库)，在「适用网站 → uBlock Origin Lite」启用，等待显示版本和载入数。推荐组合请用 Chrome 121 或更高版本。首次下载需能访问 GitHub。若提示超出规则限额，请减少选组并点击「应用选择」。
+
+[v1.10.0 Chrome 安装包](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.10.0/FeedSieve-1.10.0-chrome.zip) 包含默认启用的[微博作者黑名单](weibo-blocklist.txt)，可在「过滤规则 → 微博作者黑名单」中查看或关闭。AdGuard 定时下载使用 `alarms`，可在「适用网站」关闭更新或移除 AdGuard。
 
 1. 下载发布页提供的 Chrome 压缩包，或在 GitHub 仓库点击 **Code → Download ZIP**。将文件完整解压到准备长期保留的位置。也可以直接使用 Git 克隆的目录。
 2. 找到 `extension/manifest.json`。保留完整的 `local/` 文件夹，所有模型资源已随附。

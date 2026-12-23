@@ -1,11 +1,11 @@
 {
   "name": "feedsieve",
-  "version": "1.9.1",
+  "version": "1.10.0",
   "private": true,
   "license": "MIT",
   "scripts": {
-    "test": "node scripts/check.mjs && node tests/unit.cjs && node tests/x-unit.cjs && node tests/history-unit.cjs && node tests/i18n-unit.cjs",
-    "test:browser": "node tests/test.cjs && node tests/v2ex.cjs && node tests/v2ex-tools.cjs && node tests/weibo.cjs && node tests/feed-layouts.cjs && node tests/x-test.cjs && node tests/x-modern.cjs && node tests/context-menu.cjs && node tests/custom-sites.cjs && node tests/popup-count.cjs && node tests/semantic-test.cjs && node tests/learning.cjs && node tests/discover-test.cjs && node tests/history-browser.cjs && node tests/i18n-browser.cjs"
+    "test": "node scripts/check.mjs && node tests/unit.cjs && node tests/x-unit.cjs && node tests/history-unit.cjs && node tests/i18n-unit.cjs && node tests/ubol-unit.cjs && node tests/media-unit.cjs && node tests/media-lifecycle.cjs",
+    "test:browser": "node tests/test.cjs && node tests/v2ex.cjs && node tests/v2ex-tools.cjs && node tests/weibo.cjs && node tests/feed-layouts.cjs && node tests/x-test.cjs && node tests/x-modern.cjs && node tests/context-menu.cjs && node tests/context-reload.cjs && node tests/custom-sites.cjs && node tests/web-layout.cjs && node tests/ubol-browser.cjs && node tests/popup-count.cjs && node tests/semantic-test.cjs && node tests/learning.cjs && node tests/discover-test.cjs && node tests/history-browser.cjs && node tests/i18n-browser.cjs && node tests/media-browser.cjs"
   },
   "devDependencies": {
     "playwright": "1.66.1"

@@ -49,7 +49,16 @@
       for(const item of exceptions)all.delete(item);
       return all;
     }
-    return {keys,rules};
+    const youtube=/^(?:www\.)?youtube\.com$/.test(host);
+    // Match the ad unit, never the localized text of a title or a creator disclosure.
+    const units=youtube?'ytd-ad-slot-renderer,ytd-promoted-video-renderer,ytd-promoted-sparkles-web-renderer,ytd-in-feed-ad-layout-renderer':'';
+    function sponsoredCard(el){
+      if(!el.closest('ytd-rich-grid-renderer,ytd-search,ytd-item-section-renderer') ||
+        el.closest('#movie_player,ytd-player,ytd-watch-metadata,ytd-comments') || el.parentElement?.closest(units))return;
+      const card=el.closest('ytd-rich-item-renderer');
+      return card && !card.querySelector('ytd-rich-grid-media,ytd-video-renderer,yt-lockup-view-model')?card:el;
+    }
+    return {keys,rules,units,sponsoredCard};
   }
   globalThis.FeedSieveAds={compile,empty,forHost};
 })();

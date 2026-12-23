@@ -13,6 +13,14 @@ $('perspectives').onclick=async()=>{
 $('more').append(icon('arrow'));
 $('perspectives').append(icon('arrow'));
 let port,tabId,data,revision=0;
+async function webAction(action){
+  const ok=tabId && data?.web && await chrome.tabs.sendMessage(tabId,{type:'webAction',scope:data.scope,action,enabled:$('frameScan').checked},
+    {frameId:0}).catch(()=>false);
+  if(!ok){drawStats();toast(t('请刷新当前页面'));return;}
+  if(['pick','inspect','highlight'].includes(action))window.close();
+}
+for(const [id,action] of Object.entries({pickLayout:'pick',inspectBlock:'inspect',highlightBlocks:'highlight',
+  rescan:'rescan',forgetLayout:'forget',frameScan:'frames'}))$(id).onclick=()=>webAction(action);
 function drawStats(){
   const off=data?.key==='web'?!F.webSettings(config,data.scope.slice(4)).enabled:config.offSites.includes(data?.key);
   const active=config.enabled && !off;
@@ -21,8 +29,19 @@ function drawStats(){
   $('folded').textContent=active && data?data.folded:'—';
   $('total').textContent=active && data?t('条已折叠 / 本页 {0} 条',data.total):t('条已折叠');
   $('site').textContent=data ? (data.key==='web'?data.scope.slice(4):t(F.sites[data.key][0]))+(data.split?' · '+t('{0} 条分歧',data.split):'') : t('未连接 · 请刷新网页并检查网站权限');
+  const web=data?.web;
+  $('diagnostics').hidden=!web;
+  $('frameScan').checked=!!web?.frames;
+  if(web){
+    const state=!active?t('已暂停'):web.scanning?t('扫描中…'):web.watching?t('监听中'):t('本站暂无生效的内容规则。');
+    const layout=web.template?t('模板识别 {0} 条',web.templates):t('结构识别 {0} 条',web.groups);
+    $('scanState').textContent=[state,layout,web.temporary?t('模板仅本页有效'):''].filter(Boolean).join(' · ');
+    $('scanCounts').textContent=t('提取正文 {0} · 屏蔽词命中 {1} · 保留 {2}',web.text,web.keywords,web.pinned);
+    $('forgetLayout').hidden=!web.template;
+    for(const el of $('diagnostics').querySelectorAll('input,button:not(#forgetLayout)'))el.disabled=!active;
+  }
   const stream=['x','substack'].includes(data?.key);
-  $('xPanel').hidden=!stream && !data?.samples && data?.modelStatus!=='running' && data?.modelStatus!=='error';
+  $('xPanel').hidden=!stream && !data?.mediaCached && !data?.samples && data?.modelStatus!=='running' && data?.modelStatus!=='error';
   if(!$('xPanel').hidden){
     $('xStats').textContent=!active?t('已暂停'):config.xMode==='off'?t('未开启'):t('{0} 转述 · {1} 变化',data.repeats||0,data.changes||0);
     if(active && config.xMode!=='off' && config.xSemantic!=='off'){
@@ -31,9 +50,10 @@ function drawStats(){
         $('xStats').textContent=data.modelStatus==='running'?t('本地模型计算中…'):t('{0} 样本 · {1} 学习命中',data.samples,data.learned);
       }
     }
-    $('resetX').hidden=!stream || !active || config.xMode==='off';
+    if(active && data.mediaMatches)$('xStats').textContent=t('{0} 视频匹配',data.mediaMatches);
+    $('resetX').hidden=(!stream && !data.mediaCached) || !active || config.xMode==='off';
     $('resetX').onclick=async()=>{
-      const ok=await chrome.tabs.sendMessage(tabId,{type:'resetX'}).catch(()=>false);
+      const ok=tabId && await chrome.tabs.sendMessage(tabId,{type:'resetX'},{frameId:0}).catch(()=>false);
       toast(ok?t('已清空历史样本，当前列表仍参与比对'):t('请刷新当前页面'));
       update();
     };

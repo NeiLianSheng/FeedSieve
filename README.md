@@ -6,13 +6,20 @@
 
 FeedSieve is a Chrome extension that groups repeated posts, flags meaningful changes, and helps you decide whom to follow on X and Substack. It runs locally, including the multilingual model.
 
-**[Download FeedSieve v1.9.1 for Chrome](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.9.1/FeedSieve-1.9.1-chrome.zip)** · [Release notes](https://github.com/NeiLianSheng/FeedSieve/releases/tag/v1.9.1) · [SHA-256 checksums](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.9.1/FeedSieve-1.9.1-SHA256SUMS.txt)
+**[Download FeedSieve v1.10.0 for Chrome](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.10.0/FeedSieve-1.10.0-chrome.zip)** · [Release notes](https://github.com/NeiLianSheng/FeedSieve/releases/tag/v1.10.0) · [SHA-256 checksums](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.10.0/FeedSieve-1.10.0-SHA256SUMS.txt)
 
 **What changed since I last read this?** Imagine a laptop launch appears in your feed in two languages. Both posts claim 30% longer battery life. A third reports 40%. FeedSieve can fold the translation and leave the changed number visible for review.
 
 <p align="center"><img src="docs/images/semantic-feed.png" width="550" alt="Simulated X feed. Repeated translations are folded and a changed battery-life figure remains visible."></p>
 
-## What’s new in v1.9.1
+## What’s new in v1.10.0
+
+- **Dynamic pages.** FeedSieve checks new and edited items in batches. A banner beside a long feed no longer triggers a full scan. Use **Page diagnostics** to inspect matches, pick a block and save its layout.
+- **Video deduplication.** Compare frames, audio and subtitles on X and Instagram locally. Experimental offline transcription is off by default.
+- **Ad filtering.** Identify sponsored YouTube cards. The new `declarativeNetRequest` permission supports optional third-party ad blocking and uBlock Origin Lite network lists. Both network features default to off.
+- **V2EX reading tools.** Expand long replies, preview Base64 text and keep private member notes. Auto check-in is off by default.
+
+### Changes in v1.9.1
 
 - Weibo author filters now cover Super Topic bylines and desktop search results. Reload open Weibo tabs to apply the fix. Existing blocklists are preserved. No new Chrome permissions are required.
 
@@ -28,6 +35,14 @@ FeedSieve is a Chrome extension that groups repeated posts, flags meaningful cha
 - **Layout changes.** When the usual text field disappears on X, Instagram or Substack Notes, FeedSieve looks for a single body in the same position in at least two distinct posts with stable identifiers. It rechecks the layout on each scan and skips ambiguous matches. A redesign that removes recognizable cards or identifiers may still need an extension update.
 
 **Upgrading from v1.7.2** expands access to ordinary HTTP and HTTPS pages and adds `alarms` for daily AdGuard filter updates. Updates are on by default. You can pause them or remove the integration under **Sites**. [Read the privacy policy](docs/PRIVACY.md).
+
+## Video and speech deduplication
+
+Under **Settings → What’s new → Repeated videos · X and Instagram**, frame and audio/subtitle comparisons are independent and on by default. Try **Label only** first. Folding requires matching duration, multiple changing frames, matching post text and no detected conflict. Audio, speech or subtitle matches alone leave the post visible. The popup counts marked videos as matches too.
+
+Audio fingerprints compare recordings. Balanced mode also compares the meaning of readable subtitles or transcripts using the bundled model. Experimental offline transcription is off by default. Without subtitles, it tries Chinese for posts containing Han characters and English otherwise, using roughly the first six seconds. It requires a compatible desktop Chromium browser and an installed local language pack. FeedSieve never installs a pack or falls back to cloud transcription.
+
+Each foreground tab samples one visible, playing video at a time, with a finite duration of at least four seconds. Clips longer than seven seconds need later frames as well. Seeking, scrolling past, cross-origin restrictions, static scenes, edits or unavailable audio may prevent matches. Up to 48 fingerprints stay in the tab for 30 minutes. Clear them in the popup. Video history is never shared across tabs or sites.
 
 ## How to read the popup count
 
@@ -48,13 +63,39 @@ The popup subscribes to changes only while open.
 
 Refresh open tabs after upgrading. Chrome’s internal pages, the Web Store and content inside frames are outside this feature.
 
-On Instagram, right-click a photo, caption or Reel. Elsewhere, try an article, paragraph, list item, link or image. Use **Settings → Posts hidden by right-click** to select a platform or hostname and undo a rule. **Sites → Other websites** controls the general adapter. It checks a clicked block and applies saved rules for that hostname to up to 600 candidate blocks per pass. Forms and editors are excluded. Some pages expose too little information to identify an author, caption or external domain.
+On Instagram, right-click a photo, caption or Reel. Elsewhere, try an article, paragraph, list item, link or image. Use **Settings → Posts hidden by right-click** to select a platform or hostname and undo a rule. **Sites → Other websites** controls the general adapter. With saved rules, it scans blocks in batches and checks additions, text replacements and layout changes. It skips forms, navigation and editors. Some pages expose too little information to identify an author, caption or external domain.
 
 ### Custom sites
 
 Open **Settings → Sites → Add site**. Paste a URL or hostname, optionally name the site and enter one muted word per line. You can edit, switch off or delete a site, or test its words in the post preview. Built-in platforms keep their existing controls.
 
-Adding `https://forum.example/news` covers every page on `forum.example`. Paths and query strings are discarded. Add subdomains separately. Custom switches override **Other websites**. The global pause always wins. Changing or removing a host keeps its existing right-click rules on the original host. Removed hosts use **Other websites** again.
+Adding `https://forum.example/news` covers every page on `forum.example`. Paths and queries are discarded. Configure subdomains separately. Custom switches override **Other websites**. The global pause always wins. Changing or removing a host keeps its existing right-click rules on the original host. Removed hosts use **Other websites** again.
+
+### Page diagnostics and layout templates
+
+On a general website, open **Page diagnostics** in the popup for text, keyword and keep counts. Inspect a block, highlight unfolded blocks or rescan. Adding a site alone does not enable full text filtering. Set site keywords or right-click rules.
+
+- FeedSieve compares nearby items using structure and signals such as links. When the boundary is unclear it favors smaller matching blocks. Complex lists may still be missed.
+- Block quotes and separate linked headlines are checked individually. Text matching skips hidden markup and common inline hiding styles. For posts without IDs, new individual hides use extracted text to distinguish articles with identical summaries. If an older hide affects several articles, undo it and hide the intended article again.
+- Select **Pick a post**, click a representative item and adjust the range. The preview outlines up to 80 similar items in the list. Orange indicates a site keyword hit. Save the template or press Esc to cancel. A template sets boundaries. Folding still requires a rule match.
+- One structural fingerprint is saved per hostname. The general scanner takes over when the template stops matching. Choose **Remove template** in the popup to erase it. Removing the site leaves its template intact. Templates in private windows last only for the page.
+- The scanner discovers open shadow roots. Use **Rescan** for components attached later. **Include same-origin frames on this page** enables scanning and picking in direct, unsandboxed same-origin frames until a reload, URL change or pause. Open an embedded page in its own tab to use right-click actions. Cross-origin frames and closed shadow roots are excluded.
+
+### YouTube ad cards and network filtering
+
+With **Sponsored posts** on, FeedSieve folds ad cards on desktop YouTube Home and in search results. Expand a card in place to see it. A video title mentioning sponsorship alone does not trigger this filter. It works without AdGuard downloads.
+
+Turn on **Settings → Sites → Ad filtering → Block third-party ad requests** to let Chrome block selected ad scripts, images, subframes, XHR / Fetch and ping requests using a [bundled list of domains](extension/network-ads.mjs). This switch is off by default. It covers enabled built-in sites, YouTube and custom sites. Network rules cover initiating domains and their subdomains, with paused domains taking precedence. YouTube follows **Other websites** unless you add a custom entry for `www.youtube.com`.
+
+Turning off **Sponsored posts** or global filtering pauses both features. Reload pages to refetch resources. The rules exclude top-level navigation and media requests. Pre-roll and mid-roll ads may still play. Blocked requests do not count as folded cards. Version 1.10.0 adds the `declarativeNetRequest` permission. [See data and permissions](docs/PRIVACY.md).
+
+### uBlock Origin Lite network lists
+
+Turn on **Settings → Sites → uBlock Origin Lite → Enable network filter lists** to also enable third-party ad blocking. The library defaults to off. On first use FeedSieve downloads network rules from the [official Chromium release](https://github.com/uBlockOrigin/uBOL-home/releases). The bundled [catalog](extension/ubol-catalog.json) lists 57 groups. The six upstream defaults and AdGuard Chinese are preselected. Open **Choose network filter lists** and select **Apply selection** to change them.
+
+- **Update daily** defaults to on. If the version and selection are unchanged, only release metadata is checked. Turn off updates to keep cached rules and use **Update now** manually. Download, validation or quota failures leave the last working set in use.
+- **Pause** global filtering, Sponsored posts or network blocking to stop blocking and updates. Site switches apply by initiating domain as described above. Disabling the library removes its rules and cache, keeping the selection and separate built-in blocking switch.
+- **Coverage and limits** include compatible block and allow rules from the plain and regex lists. Redirects, header modifications, scripts, page styles and unsupported conditions are skipped. Navigation and media requests are excluded. Use Chrome 121+ for the recommended set or pick fewer lists on older versions. Source totals include skipped rules. Settings show the actual loaded count.
 
 ### AdGuard filters across websites
 
@@ -96,6 +137,7 @@ Right-click a post on X / Twitter and open **FeedSieve**. For example, if severa
 | Mute this author | Match the identified author handle or display name. Some sites do not expose a stable handle. |
 | Mute selected text | Select up to 64 characters in the main post before right-clicking. Matching is case-insensitive. |
 | Hide similar posts | Save up to 600 characters locally. The model can match translations and paraphrases on any site. Text matching continues when inference is off. |
+| Explain filtering | Check whether the block has text or matches a filter or keep rule. This adds no rule. |
 | Block this domain | Right-click an external link or a post with one external domain. The www prefix is ignored. Other subdomains match separately. Short links are never fetched. |
 
 **Remove rule** on a notice rechecks every affected post. You can also remove rules in **Posts hidden by right-click** in settings. **Individual posts → Undo all** clears that site's individual hides and their learned samples. Keep words, preferred authors and the main post on detail pages take priority over broader rules.
@@ -128,7 +170,7 @@ Your choice stays in this browser. Feed labels and explanations update in open t
 
 ## Try it in a minute
 
-1. Extract `FeedSieve-1.9.1-chrome.zip` to a permanent folder, or use the source directory.
+1. Extract `FeedSieve-1.10.0-chrome.zip` to a permanent folder, or use the source directory.
 2. Open `chrome://extensions/` in desktop Chrome and enable **Developer mode**.
 3. Click **Load unpacked** and select [`extension/`](extension/), the folder containing `manifest.json`. Keep it in place.
 4. Refresh open tabs. In the extension popup, go to **All rules** → **What’s new** → **Cross-language** to [compare two sample posts](docs/images/compare-en.png).

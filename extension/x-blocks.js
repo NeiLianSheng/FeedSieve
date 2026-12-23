@@ -135,5 +135,5 @@
     }
     return {replace,match,samples,get list(){return list;}};
   }
-  globalThis.FeedSieveBlocks={siteForHost,scope,validScope,handle,linkDomain,valid,change,describe,create,limits};
+  globalThis.FeedSieveBlocks={hosts,siteForHost,scope,validScope,handle,linkDomain,valid,change,describe,create,limits};
 })();

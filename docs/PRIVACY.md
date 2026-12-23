@@ -1,14 +1,24 @@
 # FeedSieve Privacy Policy · 净读隐私政策
 
-FeedSieve v1.9.1 · 2026-12-21
+FeedSieve v1.10.0 · 2026-12-23
 
 [English overview](../README.md) · [中文主页](../README.zh-CN.md)
 
 ## English
 
+**Built-in ad filtering.** The extension requests `declarativeNetRequest` so Chrome can block selected third-party ad resources locally. The `networkAds` switch defaults to off. Chrome stores the built-in rule with bundled ad domains and initiating domain settings. These settings also scope optional subscriptions and cover subdomains. Disabling network blocking, global filtering or **Sponsored posts** removes active network rules. FeedSieve does not receive or log individual requests. YouTube ad cards are identified locally by page structure.
+
+**Optional uBlock Origin Lite lists** default to off. Enabling them also enables network blocking. On first use, on selection changes, during manual updates and during daily checks (including overdue checks on startup), FeedSieve queries the official release at `api.github.com/repos/uBlockOrigin/uBOL-home/releases/latest`. For a new release or selection it retrieves the catalog and selected network rule JSON from the matching version at `raw.githubusercontent.com/uBlockOrigin/uBOL-home/`. GitHub receives normal connection data including your IP address and the requested list names, which may indicate language preferences. Requests omit credentials, referrer, browsing data and personal filter settings. No remote code is executed.
+
+Local extension storage holds switches, selection, catalog, counts, version and update status. Cache Storage holds the last working compatible rules. Chrome keeps active dynamic rules locally. Turning off daily checks retains the cache and allows manual updates. Pausing filtering stops downloads. Disabling the library deletes its rules and cache, retaining your preferences. AdGuard downloads have a separate switch.
+
 To adapt to layout changes on X, Instagram and Substack Notes, FeedSieve compares post identifiers and the arrangement of elements within cards in the current page. These structural comparisons run in memory. FeedSieve does not save layout templates, upload page structures or retrain model weights.
 
 This policy covers the FeedSieve Chrome extension maintained by [NeiLianSheng](https://github.com/NeiLianSheng/FeedSieve). **FeedSieve processes feed content on your device. The extension sends no reading data to the developer, advertisers, model providers or other third parties.**
+
+### Video matching
+
+On X and Instagram, FeedSieve can sample visible, playing videos using a small canvas and a temporary copy of the player's audio track. It compares brightness patterns, frequency bands and available subtitle text. Both comparisons are on by default and can be disabled under the increment settings. Optional offline speech recognition is off by default and uses only an installed browser language pack. FeedSieve does not use the microphone, upload media or transcripts, or save recordings. Balanced mode can send short excerpts to the extension's on-device model. The tab retains up to 48 fingerprints, including hashes and optional vectors, in memory for up to 30 minutes. Clear this cache in the popup or close the tab.
 
 ### V2EX reading tools
 
@@ -30,7 +40,9 @@ On supported pages FeedSieve examines the page address, post text, titles, usern
 
 On X and Substack, FeedSieve uses visibility and time on screen to decide which items or folded notices to count in local source profiles. A visible sample may be counted after about 1.2 seconds. The comparison model, vocabulary and executable code ship with the extension. The model also processes comparison text you enter manually. Your preferences and samples help rank sources on this device.
 
-FeedSieve runs without an account, analytics service or remote inference endpoint. The [manifest](../extension/manifest.json) requests `storage`, `contextMenus` and `alarms` and declares content scripts for all HTTP and HTTPS websites. On other websites the extension identifies a block when you right-click. If a hostname has saved rules or hides, the extension also checks candidate blocks on that host. The hostname is used as a local storage key. The general adapter skips forms and editable areas. Use **Sites → Other websites** for unlisted hosts. Custom switches override this setting. You can pause all filters or restrict access in Chrome. On those pages the scripts read feed cards, add labels and fold items. A website may detect these layout changes. Visiting a link still sends a normal request to the site.
+FeedSieve runs without an account, analytics service or remote inference endpoint. The [manifest](../extension/manifest.json) requests `storage`, `contextMenus`, `alarms` and `declarativeNetRequest` and declares content scripts for all HTTP and HTTPS websites. On other websites the extension identifies a block when you right-click. If a hostname has saved rules or hides, the extension also checks candidate blocks on that host. The hostname is used as a local storage key. The general adapter skips forms and editable areas. Use **Sites → Other websites** for unlisted hosts. Custom switches override this setting. You can pause all filters or restrict access in Chrome. On those pages the scripts read feed cards, add labels and fold items. A website may detect these layout changes. Visiting a link still sends a normal request to the site.
+
+**Page diagnostics.** On general sites, the scanner can read open shadow trees. You can include direct unsandboxed same-origin frames for the current page. That choice stays in memory and resets on a URL change, reload or pause. Diagnostic counters stay local. Highlighting and notices change the page and can be detected by it. Confirming a template stores one hash of element names and child counts under `web:<hostname>Layout` in `chrome.storage.local`. It contains no article text, page HTML, selectors or URL paths. This independent key remains after a site entry is removed. Use **Page diagnostics → Remove template** on the original host to erase it. Private windows use an in-memory template only. No additional permissions or network requests are required.
 
 Custom sites store the hostname, optional display name, enabled state and site-specific muted words locally. Adding a URL discards the path, query and fragment. Deleting a custom site removes that entry and its muted words. Independently saved right-click rules and post IDs stay under their original hostname until you remove them. Empty storage keys can retain the hostname. Instagram filter files are parsed locally. Only recognized filter identifiers are saved after confirmation. FeedSieve never executes downloaded scripts or styles.
 
@@ -64,9 +76,19 @@ Updates appear on this page with a revised date. For questions, [open a project 
 
 ## 中文
 
+**内置广告过滤。** 扩展新增 `declarativeNetRequest`，供 Chrome 在本机拦截部分第三方广告资源。`networkAds` 开关默认关闭。Chrome 保存包含内置广告域名和发起域名设置的动态规则。发起域名设置也适用于可选订阅，覆盖子域名。关闭网络拦截、全局过滤或「推广广告」会移除正在生效的网络规则。净读不接收或记录单次请求。YouTube 赞助卡片在本机根据网页结构识别。
+
+**可选的 uBlock Origin Lite 订阅**默认关闭。启用时也会打开网络拦截。首次启用、应用新选组、手动更新及每日检查时（含启动时补查），净读通过 `api.github.com/repos/uBlockOrigin/uBOL-home/releases/latest` 查询官方版本。版本或选组变化时，从 `raw.githubusercontent.com/uBlockOrigin/uBOL-home/` 对应版本下载目录和选中组的网络规则 JSON。GitHub 会收到 IP 地址等连接信息和请求的规则组名称，可能由此推断语言偏好。请求不携带凭据、来源页、浏览数据或个人过滤设置，不执行远程代码。
+
+扩展在本机保存开关、选组、目录、数量、版本和更新状态，在 Cache Storage 缓存上次成功的兼容规则。Chrome 在本机保存生效的动态规则。关闭每日更新会保留缓存，仍可手动更新。暂停过滤会停止下载。关闭规则库会删除其规则和缓存，保留个人偏好。AdGuard 下载由独立开关控制。
+
 为适应 X、Instagram 和 Substack 短帖的页面改版，净读会在当前页面内存中比对帖子标识和卡片内的元素位置。净读不会保存布局模板、上传网页结构或重新训练模型权重。
 
 本政策适用于 [NeiLianSheng 维护的净读 FeedSieve](https://github.com/NeiLianSheng/FeedSieve) Chrome 扩展。**内容分析在你的设备上进行。扩展不向开发者、广告商、模型提供方或其他第三方发送阅读数据。**
+
+### 视频比对
+
+在 X 和 Instagram 上，净读可以通过小尺寸画布和播放器音轨的临时副本，提取可见且正在播放的视频的亮度特征、频带特征，并读取可用字幕。画面和音轨与字幕比对默认开启，可在「内容增量」中分别关闭。可选的离线语音识别默认关闭，仅使用浏览器已安装的本地语言包。净读不使用麦克风，不上传音视频或转写文字，不保存录音录像。均衡模式可将短文本交给扩展内的本地模型处理。每个标签页在内存中最多保留 48 条指纹，包含哈希值和可选的向量，最长保留 30 分钟。可在弹窗中清空缓存或关闭标签页。
 
 ### V2EX 阅读增强
 
@@ -88,7 +110,9 @@ Updates appear on this page with a revised date. For questions, [open a project 
 
 在 X 和 Substack 上，净读会检测帖子或折叠提示是否可见、停留了多久，以判断是否计入本地来源档案。可见约 1.2 秒后可能计入样本。模型、词表和运行代码随包提供。你手动输入的对照文字也由本地模型处理。推荐页结合本机偏好和样本排列候选来源。
 
-净读无需账号，不接入统计服务或远程推理接口。[扩展清单](../extension/manifest.json)申请 `storage`、`contextMenus` 和 `alarms` 权限，并在普通 HTTP 和 HTTPS 网页上运行内容脚本。通用网页会在右击时识别内容块，已有规则或单帖屏蔽记录时会检查当前域名下的候选内容。域名用作本地存储键。通用适配器跳过表单和编辑区，未单独设置的域名由「适用网站 → 其他网站」控制，自定义开关优先。可全局暂停或在 Chrome 中限制网站访问权限。脚本在这些页面读取信息流卡片、添加标记和折叠内容。网站可能察觉布局变化。点击外链仍会正常访问对应网站。
+净读无需账号，不接入统计服务或远程推理接口。[扩展清单](../extension/manifest.json)申请 `storage`、`contextMenus`、`alarms` 和 `declarativeNetRequest` 权限，并在普通 HTTP 和 HTTPS 网页上运行内容脚本。通用网页会在右击时识别内容块，已有规则或单帖屏蔽记录时会检查当前域名下的候选内容。域名用作本地存储键。通用适配器跳过表单和编辑区，未单独设置的域名由「适用网站 → 其他网站」控制，自定义开关优先。可全局暂停或在 Chrome 中限制网站访问权限。脚本在这些页面读取信息流卡片、添加标记和折叠内容。网站可能察觉布局变化。点击外链仍会正常访问对应网站。
+
+**页面诊断** 在通用网页上可读取开放的 Shadow DOM。可主动开启本页直接嵌入的同源非沙箱框架扫描，选择仅留在内存，地址变化、刷新或暂停过滤时重置。诊断计数只在本地使用，页面可能察觉高亮和提示。确认保存模板后，净读在 `chrome.storage.local` 的 `web:<hostname>Layout` 下保存一个由标签名和子元素数量生成的哈希值，不包含文章文字、页面 HTML、选择器或网址路径。删除自定义网站会保留这个独立的键，可在原网站的「页面诊断 → 删除模板」清除。无痕窗口仅使用内存中的临时模板。无需新增权限或网络请求。
 
 自定义网站在本机保存域名、可选显示名、启用状态和本站屏蔽词。添加网址时会丢弃路径、查询参数和片段。删除自定义网站会移除该条目和本站屏蔽词，独立保存的右键规则和单帖记录仍归原域名管理，直至单独移除。空存储键可能仍含域名。Instagram 规则文件在本机解析，确认导入后仅保存能识别的规则标识，不执行下载的脚本或样式。
 

@@ -231,7 +231,9 @@
     // Only detached, previously visible representatives remain in memory, never DOM nodes.
     const history=new Map();
     function remember(item) {
-      if(mode==='off'||!item.id||!features(item)) return;
+      if(mode==='off'||!item.id)return;
+      // A media-only original can still be identified by a later quote.
+      if(!features(item) && (site!=='x'||item.text?.length>1800))return;
       history.delete(item.id);
       history.set(item.id,{item,at:Date.now()});
       while(history.size>200) history.delete(history.keys().next().value);
@@ -264,10 +266,17 @@
           byGram.get(token).push(r);
         }
       }
+      const sources=site==='x' && items.some(item=>item.quote?.bare)?new Set():null;
+      function includeSource({item,result}){
+        if(!sources || result.reason || result.kind==='repeat' || item.ad)return;
+        if(item.id)sources.add(item.id);
+        if(item.quote)sources.add(item.quote.id);
+      }
       for(const item of items) history.delete(item.id);
       for(const [id,entry] of history) {
         if(Date.now()-entry.at>1800000) {history.delete(id);continue;}
         const old=prepare(entry.item,seen,-1,vectors);
+        includeSource(old);
         if(old.f) index(old);
       }
       // Use feed order for change labels. Only equivalent posts compete on trust.
@@ -344,6 +353,17 @@
         const comment=cmp.semantic?t('本地向量相似度 {0}。',cmp.similarity.toFixed(3))+(cmp.guard?t('{0}，保留两条。',t(cmp.guard)):t('未达到折叠阈值，保留两条。')):
           t('与 {0} 的文字有重合。保留原因为{1}。',describe(ref.item),cmp.changes.map(key=>t(key)).join(t('、')));
         r.result.note=join(comment,difference(r,ref),r.result.note);
+      }
+      if(sources)for(const r of current){
+        const {item,result}=r,q=item.quote;
+        if(q?.bare && !item.text && !item.ad && !result.reason && !result.pinned && sources.has(q.id)){
+          result.kind='repeat';
+          result.badge='重复引用';
+          if(mode==='fold')result.reason=result.badge;
+          result.note=join(t('同一条原帖已在本页出现，这次引用没有附加评论或媒体。'),result.note);
+          result.match={id:q.id,author:'@'+q.author,text:''};
+        }
+        includeSource(r);
       }
       return current.map(r=>r.result);
     }

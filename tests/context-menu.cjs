@@ -28,7 +28,7 @@ let ctx;
   // Verify actual Chrome registration. Headless Chromium has no clickable OS
   // menu, so bridge its click event to the real handler and tab messaging.
   const prefix='feedsieve-hide-x-',menus={};
-  for(const kind of ['post','author','keyword','similar','domain']){
+  for(const kind of ['post','author','keyword','similar','domain','inspect']){
     await ui.waitForFunction(id=>new Promise(resolve=>chrome.contextMenus.update(id,{enabled:true},
       ()=>resolve(!chrome.runtime.lastError))),prefix+kind);
   }
@@ -56,6 +56,10 @@ let ctx;
   const right=selector=>feed.locator(selector).click({button:'right'});
   const hidden=selector=>feed.locator(selector+'[data-feedsieve-folded]').waitFor({state:'attached'});
   const stored=()=>ui.evaluate(async()=>(await chrome.storage.local.get({xHidden:[]})).xHidden);
+  await right('#p2');
+  await click({menuItemId:prefix+'post',frameId:2,pageUrl:feed.url()},{id:tabId});
+  assert.match(await feed.locator('[role="status"]').allTextContents().then(text=>text.join('')),/嵌入页面/);
+  assert.deepEqual(await stored(),[]);
   await right('#p1 article article');
   await select();
   await hidden('#p1');
@@ -313,7 +317,8 @@ let ctx;
   ];
   await ui.evaluate(()=>chrome.storage.local.set({offSites:[],profilesEnabled:false}));
   await installed();
-  assert.equal(Object.keys(menus).length,5);
+  assert.equal(Object.keys(menus).length,6);
+  assert.equal(menus.inspect.title,'Explain filtering');
   for(const [site,url,card] of cases){
     const base=prefix;
     const pick=(kind)=>click({menuItemId:base+kind,pageUrl:feed.url(),frameId:0,selectionText:'compact camera'},{id:tabId});
@@ -341,6 +346,9 @@ let ctx;
     await feed.route(url,r=>r.fulfill({body:'<!doctype html>'+web,contentType:'text/html;charset=utf-8'}));
   }
   await feed.goto('https://alpha.example/');
+  await right('#webA img');await select('inspect');
+  await feed.getByRole('status').filter({hasText:'No active content rules'}).waitFor();
+  await visible('#webA');
   await right('#webA img');await select();await hidden('#webA');
   await feed.reload();await hidden('#webA');
   await feed.goto('http://beta.example/');

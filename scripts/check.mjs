@@ -12,8 +12,9 @@ const json = file => JSON.parse(read(file));
 const manifest = json(join(app, 'manifest.json'));
 assert.equal(manifest.manifest_version, 3);
 assert.equal(manifest.version, json(join(root, 'package.json')).version);
-assert.deepEqual(manifest.permissions, ['storage', 'contextMenus', 'alarms']);
-const files = [manifest.action.default_popup, manifest.background.service_worker,
+assert.deepEqual(manifest.permissions, ['storage', 'contextMenus', 'alarms', 'declarativeNetRequest']);
+assert(!manifest.host_permissions && !manifest.optional_host_permissions);
+const files = ['network-ads.mjs','ubol.mjs','ubol-catalog.json',manifest.action.default_popup, manifest.background.service_worker,
   manifest.options_page, ...Object.values(manifest.icons),
   ...manifest.content_scripts.flatMap(group => [...group.css, ...group.js])];
 

@@ -38,6 +38,7 @@
     ],
     v2exReading:true,v2exDecode:true,v2exMembers:true,v2exCheckIn:false,
     profilesEnabled:true,halfLife:14,learnManual:true,learnRules:true,
+    videoDedupe:true,speechDedupe:true,localSpeech:false,
     xMode:'fold', xChain:true, xEdges:[], xSemantic:'balanced', savedSources:[], interests:[],
     ...Object.fromEntries(Object.entries(rules).map(([k,v])=>[k,v[3]]))};
   const patterns = {

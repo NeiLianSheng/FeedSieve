@@ -1,0 +1,34 @@
+const assert=require('node:assert/strict');
+for(const file of ['i18n','engine','increment','reputation','media'])require('../extension/'+file+'.js');
+const {frame,spectrum,compare}=FeedSieve.media;
+const picture=(i,offset=0)=>frame(Uint8Array.from({length:108*4},(_,k)=>
+  (k%4===3)?255:(((k>>2)+i*13)%108<40?190:30)+offset));
+const levels=i=>Uint8Array.from({length:15},(_,j)=>j===i%15?0:((i+j)%3)*50);
+const sample=(patch={})=>({duration:8,copy:'same',frames:Array.from({length:10},(_,i)=>picture(i)),
+  sound:Array.from({length:24},(_,i)=>levels(i)),...patch});
+const a=sample(),none=Array(24).fill(null),blank=Array(10).fill(null);
+assert.equal(frame(new Uint8Array(432)),null);
+assert.equal(spectrum(new Uint8Array(512),46),null);
+assert.equal(compare(a,sample()).fold,true);
+assert.equal(compare(a,{...a,frames:a.frames.slice(0,8)}).fold,false);
+assert.equal(compare(a,sample({copy:'new'})).fold,false);
+assert.equal(compare(a,sample({duration:32})).fold,false);
+assert.equal(compare(a,sample({partial:true})).fold,false);
+assert.equal(compare(a,sample({sound:none})).fold,false);
+assert.equal(compare(sample({sound:none}),sample({sound:none})).fold,true);
+assert.equal(compare(a,sample({sound:Array.from({length:24},(_,i)=>levels(i*3))})).fold,false);
+assert.equal(compare(a,sample({cues:'different'})).fold,false);
+assert.equal(compare(a,sample({frames:blank})).badge,'音轨重复');
+assert.equal(compare(a,sample({frames:blank})).fold,false);
+assert.equal(compare(a,sample({frames:blank,sound:none})),undefined);
+const still=sample({frames:Array(10).fill(picture(0)),sound:none});
+assert.equal(compare(still,still),undefined);
+const long=sample({duration:60});
+assert.equal(compare(long,{...long,frames:long.frames.slice(0,8)}).fold,false);
+assert.equal(compare(long,sample({duration:60})).fold,true);
+const speech=sample({frames:blank,sound:none,cues:'original',vec:Float32Array.from({length:384},(_,i)=>i===0?1:0),figures:'30'});
+assert.equal(compare(speech,{...speech,cues:'equivalent'}).badge,'字幕语义相近');
+assert.equal(compare(speech,{...speech,cues:'equivalent',figures:'35'}),undefined);
+assert.equal(compare(speech,{...speech,vec:null}).badge,'字幕重复');
+assert.equal(compare(speech,speech).fold,false);
+console.log('PASS motion, silence, audio changes, commentary, long intros, duration, captions and figure changes');

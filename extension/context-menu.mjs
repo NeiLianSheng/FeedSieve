@@ -10,7 +10,8 @@ const actions={
   author:['屏蔽该作者','Mute this author'],
   keyword:['屏蔽选中的关键词','Mute selected text'],
   similar:['屏蔽相似内容','Hide similar posts'],
-  domain:['屏蔽该域名','Block this domain']
+  domain:['屏蔽该域名','Block this domain'],
+  inspect:['查看过滤原因','Explain filtering']
 };
 const documentUrlPatterns=chrome.runtime.getManifest().content_scripts[0].matches;
 function siteFor(url){
@@ -41,11 +42,12 @@ chrome.storage.onChanged.addListener((changes,area)=>{
 });
 chrome.contextMenus.onClicked.addListener((info,tab)=>{
   const site=siteFor(info.pageUrl);
-  if(!site || !tab?.id || info.frameId || !String(info.menuItemId).startsWith(menuPrefix))return;
+  if(!site || !tab?.id || !String(info.menuItemId).startsWith(menuPrefix))return;
   const kind=info.menuItemId.slice(menuPrefix.length);
   if(!Object.hasOwn(actions,kind))return;
-  const msg={type:'hidePost',site,kind};
-  if(kind==='keyword')msg.selection=info.selectionText?.trim().slice(0,65);
+  // Frame selections must never be applied to the last top-level right click.
+  const msg=info.frameId?{type:'frameMenuUnavailable'}:{type:'hidePost',site,kind};
+  if(!info.frameId && kind==='keyword')msg.selection=info.selectionText?.trim().slice(0,65);
   // Chrome can keep the native menu on a tab opened before the extension loaded.
   // Give the user a visible signal when there is no content script to handle it.
   return chrome.tabs.sendMessage(tab.id,msg,{frameId:0}).catch(()=>

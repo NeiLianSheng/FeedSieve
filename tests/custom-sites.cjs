@@ -1,5 +1,6 @@
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
 const {chromium}=require('playwright');
+const waitExtension=require('./wait-extension.cjs');
 const dir=path.resolve('extension');
 fs.mkdirSync('test-results',{recursive:true});
 const profile=fs.mkdtempSync(path.resolve('test-results','sites-'));
@@ -17,7 +18,7 @@ let ctx;
   await ui.selectOption('#language','en');
   await ui.waitForSelector('#agSwitch input:checked');
   await ui.click('#agSwitch input');
-  await ui.waitForFunction(async()=>!(await chrome.alarms.get('adguard-base')));
+  await waitExtension(ui,async()=>!(await chrome.alarms.get('adguard-base')));
   const rules=await ui.evaluate(()=>FeedSieveAds.compile('##.test-ad\n###promo_ad\n##+js(fake)\n##main\n##.a:has(img)',
     'example.org##.partner-ad\nexample.org#@#.test-ad\nexample.net##.not-mine\nexample.org#%#scriptlet'));
   assert.equal(rules.agCount,5);
@@ -36,6 +37,10 @@ let ctx;
   await page.goto('https://news.example.com/');
   await page.locator('main > .test-ad').waitFor({state:'hidden'});
   assert.equal(await page.locator('[data-feedsieve-folded]').count(),1);
+  await page.locator('main').evaluate(el=>el.innerHTML='<div class="test-ad">unit</div>'.repeat(250));
+  await page.waitForFunction(()=>document.querySelectorAll('.test-ad[data-feedsieve-folded]').length===250);
+  await page.locator('main').evaluate(el=>el.innerHTML='<div class="test-ad" id="fresh">replacement</div>');
+  await page.locator('#fresh[data-feedsieve-folded]').waitFor({state:'attached'});
   await page.goto('https://x.com/home');
   await page.locator('main > .test-ad').waitFor({state:'hidden'});
   await ui.evaluate(()=>chrome.storage.local.set({ad:false}));
@@ -67,6 +72,66 @@ let ctx;
   assert.ok(!await ui.evaluate(()=>chrome.alarms.get('adguard-base')));
   await ig.close();
   console.log('PASS AdGuard default, pause, cached filter, removal, personal rules and persistence');
+  const youtube=await ctx.newPage();
+  const markup='<main><ytd-rich-grid-renderer><ytd-rich-item-renderer id="paid">'+
+    '<ytd-ad-slot-renderer><ytd-in-feed-ad-layout-renderer>Product</ytd-in-feed-ad-layout-renderer></ytd-ad-slot-renderer>'+
+    '</ytd-rich-item-renderer><ytd-rich-item-renderer id="video">Sponsored 广告</ytd-rich-item-renderer></ytd-rich-grid-renderer>'+
+    '<ytd-search id="search"></ytd-search><div id="movie_player"><ytd-ad-slot-renderer>Player</ytd-ad-slot-renderer></div></main>';
+  await youtube.route('**/*',r=>r.fulfill({contentType:'text/html;charset=utf-8',body:markup}));
+  await youtube.goto('https://www.youtube.com/');
+  const folded=selector=>youtube.locator(selector+'[data-feedsieve-folded]').waitFor({state:'attached'});
+  await folded('#paid');
+  assert.equal(await youtube.locator('[data-feedsieve-folded]').count(),1);
+  await youtube.locator('#paid').evaluate(el=>el.insertAdjacentHTML('beforeend','<yt-lockup-view-model>Related video</yt-lockup-view-model>'));
+  await folded('#paid > ytd-ad-slot-renderer');
+  assert.ok(await youtube.isVisible('yt-lockup-view-model'));
+  await youtube.evaluate(()=>{
+    document.querySelector('#paid').textContent='Ordinary video';
+    document.querySelector('#search').innerHTML='<ytd-ad-slot-renderer>New ad</ytd-ad-slot-renderer>';
+  });
+  await folded('#search > ytd-ad-slot-renderer');
+  assert.ok(await youtube.isVisible('#paid'));
+  const rulesActive=on=>waitExtension(ui,async on=>
+    (await chrome.declarativeNetRequest.getDynamicRules()).length===(on?1:0),on);
+  const matches=(initiator,url='https://googleads.g.doubleclick.net/pagead/ads',type='xmlhttprequest')=>
+    ui.evaluate(async request=>(await chrome.declarativeNetRequest.testMatchOutcome(request)).matchedRules.length,{initiator,url,type});
+  const yt='https://www.youtube.com';
+  await rulesActive(false);
+  await ui.getByRole('switch',{name:'Block third-party ad requests'}).check();
+  await rulesActive(true);
+  assert.equal(await matches(yt),1);
+  assert.equal(await matches('https://news.example.org'),0);
+  assert.equal(await matches(yt,'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js','script'),1);
+  assert.equal(await matches(yt,'https://googleads.g.doubleclick.net/watch','main_frame'),0);
+  assert.equal(await matches(yt,'https://googleads.g.doubleclick.net/video','media'),0);
+  assert.equal(await matches(yt,'https://doubleclick.net.example.org/news'),0);
+  assert.equal(await matches(yt,'https://www.youtube.com/youtubei/v1/player'),0);
+  assert.equal(await matches('https://x.com'),1);
+  await ui.evaluate(()=>chrome.storage.local.set({offSites:['x'],customSites:[
+    {host:'www.youtube.com',enabled:false,words:[]},{host:'news.example.org',enabled:true,words:[]}]}));
+  await youtube.locator('#search > ytd-ad-slot-renderer').waitFor({state:'visible'});
+  await waitExtension(ui,async()=>{
+    const [rule]=await chrome.declarativeNetRequest.getDynamicRules();
+    return rule?.condition.initiatorDomains.includes('news.example.org');
+  });
+  assert.equal(await matches('https://x.com'),0);
+  assert.equal(await matches(yt),0);
+  assert.equal(await matches('https://news.example.org'),1);
+  assert.equal(await matches('https://www.reddit.com'),1);
+  await ui.evaluate(()=>chrome.storage.local.set({customSites:[],offSites:[],ad:false}));
+  await rulesActive(false);
+  await ui.evaluate(()=>chrome.storage.local.set({ad:true}));
+  await rulesActive(true);
+  await folded('#search > ytd-ad-slot-renderer');
+  await ui.evaluate(()=>chrome.storage.local.set({enabled:false}));
+  await rulesActive(false);
+  await youtube.locator('#search > ytd-ad-slot-renderer').waitFor({state:'visible'});
+  await ui.evaluate(()=>chrome.storage.local.set({enabled:true}));
+  await rulesActive(true);
+  await ui.getByRole('switch',{name:'Block third-party ad requests'}).uncheck();
+  await rulesActive(false);
+  await youtube.close();
+  console.log('PASS YouTube sponsored cards, recycled items, network rules, exceptions and pause');
   await ui.evaluate(()=>chrome.storage.local.set({offSites:['web']}));
   const popup=await ctx.newPage(), feed=await ctx.newPage();
   await feed.route('**/*',r=>r.fulfill({contentType:'text/html;charset=utf-8',

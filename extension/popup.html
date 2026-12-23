@@ -11,6 +11,16 @@
 <div id="metric"><b id="folded">—</b> <span id="total">条已折叠</span></div>
 <div id="site">当前页面未连接</div>
 </section>
+<details id="diagnostics" hidden>
+<summary>页面诊断</summary>
+<small id="scanState"></small><small id="scanCounts"></small>
+<div class="tools">
+<button id="pickLayout">点选内容</button><button id="inspectBlock">检查原因</button>
+<button id="highlightBlocks">高亮识别结果</button><button id="rescan">重新扫描</button>
+<button id="forgetLayout" hidden>删除模板</button>
+</div>
+<label><input id="frameScan" type="checkbox"> 仅本页扫描同源框架</label>
+</details>
 <div class="flex" id="xPanel" hidden><button id="xSettings" class="flex grow" data-icon="spark">内容增量<span id="xStats"></span></button><button id="resetX" title="清空已移出列表的历史样本">清空历史</button></div>
 <div class="heading flex"><h2 class="grow">常用规则</h2><button id="more" class="flex">全部规则</button></div>
 <section class="panel" id="rules"></section>

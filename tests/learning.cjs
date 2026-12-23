@@ -90,6 +90,19 @@ let ctx;
   assert.deepEqual(await read('instagramLearned'),[]);
   await page.locator('#seed').evaluate(n=>n.remove());
   await wait(s=>s.total===2 && s.learned===1);
+  await page.locator('#translation').evaluate(el=>{
+    const notice=el.previousElementSibling;
+    notice.tabIndex=-1;
+    notice.focus();
+  });
+  await page.keyboard.press('Tab'); // Why?
+  await page.keyboard.press('Tab'); // Forget the keyword-derived sample
+  await page.keyboard.press('Enter');
+  await page.locator('[role="status"]').filter({hasText:/Sample forgotten|已忘记样本/}).waitFor();
+  await wait(s=>!s.samples && !s.learned && !s.folded);
+  await page.locator('main').evaluate((el,html)=>el.insertAdjacentHTML('afterbegin',html),first);
+  await wait(s=>s.total===3 && s.folded===1 && !s.samples);
+  assert.deepEqual(await folded(),['seed']);
   await save({muted:[]});
   await wait(s=>!s.folded && !s.samples);
   await visit(ig,post('seed',q[9],'<header><span>Sponsored</span></header>')+
@@ -106,6 +119,11 @@ let ctx;
   await visit('https://'+host+'/',first+rest);
   await action('similar','web:'+host);
   await wait(s=>s.folded===2 && s.samples===1);
+  assert.deepEqual(await folded(),['seed','translation']);
+  await save({xSemantic:'off'});
+  await wait(s=>s.total===3 && !s.cached && !s.web.scanning);
+  await save({xSemantic:'balanced'});
+  await wait(s=>s.folded===2 && s.cached>0);
   assert.deepEqual(await folded(),['seed','translation']);
   await visit('https://else.example.org/',first+rest);
   await page.waitForTimeout(500);

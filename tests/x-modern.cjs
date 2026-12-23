@@ -96,4 +96,21 @@ let ctx;
   await feed.locator('#carousel').waitFor({state:'hidden'});
   assert.deepEqual(await hiddenIds(),['carousel','post21']);
   console.log('PASS X carousel and permalink ads, nearby posts, body, names, quotes, ad switch and late menu');
+  const ref=id=>`<div role="article"><a href="/writer31/status/${id}?s=20"></a>
+    <article role="none"><div lang="en" dir="auto">RSI and work hours</div><video></video></article></div>`;
+  const quotes=card(31,'Nvidia chip earnings','<video></video>')+card(32,'',ref(77))+
+    card(33,'',ref(77))+card(34,'New figures and sources',ref(77))+
+    card(35,'','<video></video>'+ref(77))+card(36,'',ref(31))+
+    card(37,'',ref(77).replace('/writer31/','https://example.org/writer31/'))+
+    '<article data-testid="tweet" id="classicQuote"><a href="/someone/status/38">time</a>'+
+    '<div data-testid="quoteTweet"><a href="/writer31/status/31"><time>1h</time></a>'+
+    '<div data-testid="tweetText">Nvidia chip earnings</div></div></article>';
+  await feed.evaluate(html=>document.querySelector('ul').innerHTML=html,quotes);
+  await feed.waitForSelector('#post33[data-feedsieve-folded]',{state:'attached'});
+  assert.deepEqual(await hiddenIds(),['post33','post36','classicQuote']);
+  assert.equal((await query('stats')).repeats,3);
+  await feed.locator('#post33 [role="article"] a').evaluate(a=>a.href='/writer31/status/88');
+  await feed.locator('#post33').waitFor({state:'visible'});
+  assert.deepEqual(await hiddenIds(),['post36','classicQuote']);
+  console.log('PASS X repeated quotes, different clips, extra commentary, new media, foreign links and recycled IDs');
 })().catch(err=>{console.error(err);process.exitCode=1;}).finally(()=>ctx?.close());

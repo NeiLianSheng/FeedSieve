@@ -6,7 +6,11 @@ Use desktop Chrome. The manifest specifies Chrome 109 as its minimum. Use a curr
 
 ## Load the unpacked extension
 
-The [v1.9.1 Chrome ZIP](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.9.1/FeedSieve-1.9.1-chrome.zip) includes the [Weibo blocklist](weibo-blocklist.txt), enabled by default. Review or disable it under **Filter rules → Weibo author blocklist**. Chrome permissions are unchanged from v1.8.0. Scheduled AdGuard downloads use `alarms`. Disable updates or remove AdGuard under **Sites**.
+Version 1.10.0 adds `declarativeNetRequest`. Chrome may ask you to confirm content blocking on install or upgrade. Network filtering defaults to off. Enable it under **Sites → Ad filtering**. YouTube ad cards follow **Sponsored posts**. Refresh open pages after reloading the extension.
+
+To subscribe to [uBlock Origin Lite network lists](../README.md#ublock-origin-lite-network-lists), enable them under **Sites → uBlock Origin Lite** and wait for the version and loaded count. Use Chrome 121+ for the recommended set. Initial download requires GitHub access. If you reach Chrome's limit, choose fewer lists and click **Apply selection**.
+
+The [v1.10.0 Chrome ZIP](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.10.0/FeedSieve-1.10.0-chrome.zip) includes the [Weibo blocklist](weibo-blocklist.txt), enabled by default. Review or disable it under **Filter rules → Weibo author blocklist**. Scheduled AdGuard downloads use `alarms`. Disable updates or remove AdGuard under **Sites**.
 
 1. Download the Chrome ZIP if provided with a release, choose **Code → Download ZIP** on GitHub, or use a Git clone. Extract ZIP files completely into a permanent directory.
 2. Locate `extension/manifest.json`. Keep the accompanying `local/` directory intact. A normal Git clone includes all the model files.

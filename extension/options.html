@@ -84,6 +84,15 @@
 </div>
 <small id="semHelp"></small>
 <hr>
+<h3>视频去重 · X 和 Instagram</h3>
+<div class="flex"><span class="grow">比较视频画面</span><div class="flex" id="videoDedupe"></div></div>
+<small>只采样正在观看的视频。多帧画面、时长和配文一致时才考虑折叠。长视频还会比对中后段。</small>
+<div class="flex"><span class="grow">比较音轨与字幕</span><div class="flex" id="speechDedupe"></div></div>
+<small>只读取播放器允许访问的音轨和字幕，不使用麦克风。均衡模式还会比较字幕语义。仅声音或字幕匹配时保留帖子。</small>
+<div class="flex"><span class="grow">无字幕时尝试本地语音识别</span><div class="flex" id="localSpeech"></div></div>
+<small>实验功能，额外占用内存。根据配文选择中文或英语，只使用浏览器已安装的离线语言包。不可用时跳过，不联网识别。</small>
+<small>每个标签页同时分析一条视频，最多在内存中保留 48 条样本，30 分钟后过期。沿用上方折叠、仅标注或关闭模式。</small>
+<hr>
 <h3>主动学习</h3>
 <div class="flex"><span class="grow">学习手动屏蔽的帖子</span><div class="flex" id="learnManual"></div></div>
 <small>每个平台或域名在本机保存最近 12 条有效样本的向量和特征指纹。撤销单帖屏蔽会删除对应样本。</small>
@@ -171,6 +180,26 @@
 <div class="flex"><button type="button" id="v2Delete" class="remove">删除</button>
 <button type="button" id="v2Cancel">取消</button><button id="v2Save" class="action">保存</button></div>
 </form></dialog>
+<h2>广告过滤</h2>
+<div class="panel">
+<div id="networkAds"></div>
+<small>「推广广告」会折叠 YouTube 首页和搜索列表中的赞助卡片。网络拦截仅影响新请求，切换后可刷新网页。不拦截视频流。</small>
+</div>
+<h2>uBlock Origin Lite</h2>
+<div class="panel" id="ubolPanel">
+<div id="ubolSwitch"></div>
+<div id="ubolAuto"></div>
+<small id="ubolStatus" role="status"></small>
+<details>
+<summary>选择网络规则组</summary>
+<small>仅导入官方发布包中的拦截和放行规则。跳过重定向、请求头修改、脚本及不兼容的规则，保留整页导航和媒体请求。</small>
+<div id="ubolLists"></div>
+<small id="ubolCount" aria-live="polite"></small>
+<div class="flex examples"><button id="ubolApply" class="action">应用选择</button><button id="ubolReset">恢复推荐组合</button></div>
+</details>
+<div class="flex examples"><button id="ubolUpdate">立即更新</button></div>
+<small>关闭规则库会移除下载的规则和缓存，保留选组。关闭自动更新会继续使用缓存。暂停网络拦截、全局过滤或「推广广告」时停止拦截和下载。</small>
+</div>
 <h2>AdGuard 规则</h2>
 <div class="panel" id="agPanel">
 <div id="agSwitch"></div>

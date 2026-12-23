@@ -89,8 +89,10 @@ function displayComparison(){
   $('compareStatus').textContent=t('余弦相似度 {0} · {1}两条共 {2} ms',score,load==null?'':t('加载 {0} ms · ',load),ms);
 }
 function renderIncrement(languageOnly){
-  for(const [id,label] of [['learnManual','学习手动屏蔽的帖子'],['learnRules','学习屏蔽词和广告命中的帖子']]){
+  for(const [id,label] of [['learnManual','学习手动屏蔽的帖子'],['learnRules','学习屏蔽词和广告命中的帖子'],
+    ['videoDedupe','比较视频画面'],['speechDedupe','比较音轨与字幕'],['localSpeech','无字幕时尝试本地语音识别']]){
     $(id).replaceChildren(toggle(t(label),config[id],value=>save({[id]:value})));
+    if(id==='localSpeech')$(id).querySelector('input').disabled=!config.speechDedupe;
   }
   $('to').placeholder=$('edgeSite').value==='x'?t('@用户名'):t('域名或 @账号');
   for(const button of $('semModes').children) button.setAttribute('aria-pressed',String(button.dataset.speed===config.xSemantic));

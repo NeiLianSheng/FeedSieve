@@ -313,6 +313,55 @@ function drawCustomSites(){
     if(hosts.has(previous))select.value=previous;
   }
 }
+let bundledLists,recommended,ubolListKey;
+function drawUbol(){
+  const {ubolEnabled:on,ubolAuto,ubolData:data,ubolIssue:issue}=config;
+  const active=on && config.networkAds && config.enabled && config.ad;
+  $('ubolSwitch').replaceChildren(row(t('启用网络规则库'),t('同时开启第三方广告请求拦截，首次从 GitHub 下载选中的规则组。'),
+    null,on,enabled=>save(enabled?{ubolEnabled:true,networkAds:true}:{ubolEnabled:false})));
+  $('ubolAuto').replaceChildren(row(t('每日自动更新'),t('检查官方 Chromium 版本，仅下载选中的规则组。'),
+    null,ubolAuto,enabled=>save({ubolAuto:enabled})));
+  $('ubolAuto').querySelector('input').disabled=!on;
+  $('ubolUpdate').disabled=!active || issue==='busy';
+  const lists=data?.lists||bundledLists,selected=config.ubolSelected||recommended;
+  const status=!on?t('未启用'):!active?t('已暂停'):issue==='busy'?t('正在更新…'):
+    issue==='quota'?t('超出 Chrome 规则限额，请减少选组'):issue==='empty'?t('所选组没有兼容的网络规则'):
+    issue==='missing'?t('官方已移除部分规则组，请重新选择'):issue?t('更新失败，保留现有规则'):'';
+  $('ubolStatus').textContent=[status,data && t('版本 {0} · 已载入 {1} 条 · 跳过 {2} 条 · 上次检查 {3}',
+    data.version,data.count,data.skipped,new Date(data.checked).toLocaleString(FeedSieveI18n.language)),
+    data && JSON.stringify(data.ids)!==JSON.stringify(selected) && t('新选择尚未生效，仍使用上次成功的组合')].filter(Boolean).join(' · ');
+  const key=JSON.stringify([lists,selected,FeedSieveI18n.language]);
+  if(key===ubolListKey)return;
+  ubolListKey=key;
+  const nodes=lists.map(list=>{
+    const label=node('label','row'),input=node('input');
+    input.type='checkbox';input.value=list.id;input.checked=selected.includes(list.id);
+    const name=list.id==='chn-0'?t('中文广告过滤'):list.name;
+    label.append(input,node('span','grow',name),node('small','',list.plain+list.regex));
+    return label;
+  });
+  $('ubolLists').replaceChildren(...nodes);
+  const choice=()=>lists.filter((_,i)=>nodes[i].firstChild.checked);
+  function count(){
+    const chosen=choice();
+    $('ubolApply').disabled=!chosen.length;
+    $('ubolCount').textContent=t('已选 {0} / {1} 组 · 原始规则 {2} 条 · Chrome 动态上限 {3} 条',
+      chosen.length,lists.length,chosen.reduce((n,x)=>n+x.plain+x.regex,0),chrome.declarativeNetRequest.MAX_NUMBER_OF_DYNAMIC_RULES||5000);
+  }
+  $('ubolLists').onchange=count;
+  $('ubolReset').onclick=()=>{
+    for(const label of nodes)label.firstChild.checked=recommended.includes(label.firstChild.value);
+    count();
+  };
+  $('ubolApply').onclick=()=>save({ubolSelected:choice().map(x=>x.id)},t('已保存规则组'));
+  count();
+}
+$('ubolUpdate').onclick=async()=>{
+  $('ubolUpdate').disabled=true;
+  const ok=await chrome.runtime.sendMessage({type:'updateUbol'}).catch(()=>false);
+  if(!ok)toast(t('更新失败，保留现有规则'));
+  drawUbol();
+};
 function drawAdguard(){
   const {igAuto,igLabels,igRemoved,igUpdated,igFailed}=config;
   $('agSwitch').replaceChildren();
@@ -399,6 +448,12 @@ async function editMember(name){
 }
 function render(languageOnly=false){
   localizePage(config.language);
+  $('networkAds').replaceChildren(row(t('拦截第三方广告请求'),
+    t('在内置网站、YouTube 和自定义网站使用内置域名规则。关闭全局过滤或「推广广告」会暂停拦截。'),
+    null,config.networkAds,async enabled=>{
+      if(!await save({networkAds:enabled}))$('networkAds').querySelector('input').checked=!enabled;
+    }));
+  drawUbol();
   drawAdguard();
   drawCustomSites();
   drawWeiboAuthors();
@@ -510,7 +565,8 @@ $('clearHidden').onclick=async()=>{
   const ok=await chrome.runtime.sendMessage({type:'clearHidden',site,hide:false}).catch(()=>false);
   toast(ok?t('已撤销全部单帖屏蔽'):t('未能保存，请重试。'));
 };
-const optionDefaults={...F.defaults,agCount:0,igAuto:true,igLabels:[],igUpdated:0,igFailed:false,igRemoved:false};
+const optionDefaults={...F.defaults,networkAds:false,ubolEnabled:false,ubolAuto:true,ubolSelected:null,ubolData:null,ubolIssue:'',
+  agCount:0,igAuto:true,igLabels:[],igUpdated:0,igFailed:false,igRemoved:false};
 for(const key of Object.keys(F.sites)){
   optionDefaults[key+'Rules']=[];
   optionDefaults[key+'Hidden']=[];
@@ -528,7 +584,9 @@ async function readOptions(){
   }
   return settings;
 }
-readOptions().then(c=>{
+Promise.all([readOptions(),fetch('ubol-catalog.json').then(r=>r.json()),import('./ubol.mjs')]).then(([c,lists,module])=>{
+  bundledLists=lists;
+  recommended=module.defaults;
   config=c;
   localizePage(c.language);
   drawCustomSites();
@@ -555,6 +613,11 @@ readOptions().then(c=>{
   chrome.storage.onChanged.addListener(async(changes,area)=>{
     if(area==='local') {
       // A background rules refresh must not reset an in-progress comparison or edit.
+      if(Object.keys(changes).every(k=>k==='ubolData'||k==='ubolIssue')){
+        for(const [k,entry] of Object.entries(changes))config[k]=entry.newValue??optionDefaults[k];
+        drawUbol();
+        return;
+      }
       if(Object.keys(changes).every(k=>/^(?:ag(?:Bucket\d+|Count|Common)|ig(?:Labels|Failed|Updated|Auto|Removed))$/.test(k))){
         for(const [k,entry] of Object.entries(changes))if(Object.hasOwn(optionDefaults,k))
           config[k]=entry.newValue??optionDefaults[k];

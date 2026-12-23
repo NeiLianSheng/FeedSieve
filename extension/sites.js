@@ -65,6 +65,25 @@
     if(link && xHost.test(link.hostname) && /^\/\w+\/status\/\d+\/?$/.test(link.pathname) &&
        link.closest('article')===el && !link.closest('[data-testid="quoteTweet"],blockquote'))return link;
   }
+  // Compare the quoted status itself, never the presenter's appearance or the
+  // wrapper author's name. Do not treat a URL pasted in the body as a quote.
+  function xQuote(article,id){
+    if(!id)return;
+    const root=article.querySelector('[data-testid="quoteTweet"],[role="article"],article');
+    if(!root || root.closest('[data-testid="tweetText"],blockquote,[contenteditable]'))return;
+    if(root.querySelector('[data-testid="quoteTweet"],[role="article"]'))return;
+    const link=root.closest('a[href*="/status/"]') ||
+      root.querySelector(':scope > a[href*="/status/"],[data-testid="User-Name"] a[href*="/status/"]') ||
+      root.querySelector('a[href*="/status/"] time')?.closest('a');
+    if(!link || !/^https?:$/.test(link.protocol) || !xHost.test(link.hostname) ||
+       link.closest('[data-testid="tweetText"],div[lang][dir="auto"]'))return;
+    const m=link.pathname.match(/^\/(\w{1,15})\/status\/(\d+)\/?$/);
+    if(!m || m[2]===id)return;
+    const ownExtra='[data-testid="tweetText"],[lang][dir="auto"],p,video,[data-testid="tweetPhoto"],'+
+      '[data-testid="videoPlayer"],[data-testid="tweet-text-show-more-link"],[data-testid="card.wrapper"],[data-testid="cardPoll"]';
+    const bare=!Array.from(article.querySelectorAll(ownExtra)).some(node=>!root.contains(node));
+    return {id:m[2],author:m[1],bare};
+  }
   function xToken(article,id,author,body){
     if(id)return 'p:'+id;
     // Carousel ad links can include tracking parameters that change on reload.
@@ -238,63 +257,6 @@
     }
     return {id,token,text:copy,author,domains,ad,badges};
   }
-  // On unfamiliar sites, start with the right-clicked block. Only revisit other
-  // blocks when this host has saved hides or rules. Never index an entire page as one item.
-  const webCard='article,[role="article"],[role="listitem"],li,.post,.feed-item,.card,[data-post-id]';
-  const webPart='p,blockquote,figure,pre,h1,h2,h3,h4,h5,h6,a[href],img,video';
-  const webSkip='form,nav,aside,footer,[role="navigation"],[role="dialog"],[role="textbox"],[contenteditable]:not([contenteditable="false"]),input,textarea,select,button,[aria-hidden="true"]';
-  const webLoose='div[dir="auto"],div[class*="title" i],div[class*="content" i],div[class*="text" i],span[dir="auto"]';
-  const webSelector=webCard+','+webPart+','+webLoose;
-  let webTarget;
-  function webBlock(node){
-    if(!node?.closest || node.closest(webSkip))return;
-    const card=node.closest(webCard);
-    // Do not collapse a long article or a whole list to hide one paragraph.
-    if(card && !card.querySelector('form,input,textarea,[contenteditable],'+webCard) &&
-       card.textContent.length<=4500)return card;
-    const part=node.closest('p,blockquote,figure,pre,h1,h2,h3,h4,h5,h6') || node.closest('a[href]') || node.closest('img,video');
-    if(part && !has(part,'form,input,textarea,[contenteditable]'))return part;
-    const loose=node.closest('div,span');
-    if(loose && loose.childElementCount===0 && loose.textContent.trim())return loose;
-  }
-  function webCards(active,adFeed){
-    const cards=new Set();
-    if(webTarget?.isConnected && webBlock(webTarget)===webTarget)cards.add(webTarget);
-    else webTarget=null;
-    if(active || adFeed){
-      // A sponsored card alone only enables comparison with other cards.
-      const selectors=active?[webSelector,'main div:not(:has(*)),main span:not(:has(*)),body > div:not(:has(*)),body > span:not(:has(*))']:[webCard];
-      for(const selector of selectors){
-        if(cards.size>=600)break;
-        for(const el of document.querySelectorAll(selector)){
-          if(cards.size>=600)break;
-          const block=webBlock(el);
-          if(block)cards.add(block);
-        }
-      }
-    }
-    return [...cards];
-  }
-  function webRead(el){
-    const title=text(el,'[itemprop="headline"],h1,h2,h3,h4');
-    const body=text(el,'[itemprop="articleBody"],.post-content,.entry-content,.summary');
-    const copy=(body?[title,body].filter(Boolean).join(' '):el.textContent).trim().slice(0,4500);
-    const author=text(el,'[rel="author"],[itemprop="author"],.author,.byline,[data-author]') ||
-      el.getAttribute('data-author') || '';
-    const link=el.matches('a[href]')?el:el.querySelector('a[rel="bookmark"],h2 a[href],h3 a[href],a[href]');
-    const media=el.matches('img,video')?el:el.querySelector('img,video');
-    let path='';
-    try{
-      const src=link?.href || media?.currentSrc || media?.src;
-      if(src && /^https?:/.test(src)){const u=new URL(src);path=u.origin+u.pathname;}
-    }catch{}
-    const id=el.getAttribute('data-post-id');
-    const identity=id?['post',id]:[FeedSieve.account(author),FeedSieve.norm(copy),path];
-    const token=(id || copy || path)?'a:'+FeedSieve.rep.hash(JSON.stringify(identity)):undefined;
-    const domains=[...new Set(Array.from(el.matches('a[href]')?[el]:el.querySelectorAll('a[href]'),
-      a=>FeedSieveBlocks.linkDomain(a,'web')).filter(Boolean))];
-    return {id,author,text:copy,token,domains};
-  }
   // Rebuild the evidence on each feed pass. Never persist DOM, page-authored
   // selectors or previous body nodes across a route change or card reuse.
   const fallbackBody='p,[itemprop="articleBody"],[lang][dir="auto"]';
@@ -363,8 +325,7 @@
     return {author:name?.textContent.trim() || username || profileName,username,profileName,uid};
   }
   const adapters = {
-    web:{selector:webSelector,cards:webCards,read:webRead,target(node){webTarget=webBlock(node);},
-      isCard:el=>el.matches(webCard) && webBlock(el)===el},
+    web:FeedSieve.webAdapter,
     instagram:{
       selector:'article,[role="article"],video,img,[role="feed"],a[href*="/ads/ig_redirect"],'+igGrid,
       cards:igCards,read:igRead,target:igTarget,
@@ -410,10 +371,12 @@
         const classic=el.matches(classicTweet) || !!timed;
         const article=el.matches('article')?el:el.querySelector(':scope > article');
         const disclosure=xAdLink(article);
+        const own=node=>node.closest('article,[role="article"]')===article && !node.closest('[data-testid="quoteTweet"]');
         let id,author;
         if(classic){
-          const name=el.querySelector('[data-testid="User-Name"]');
-          const link=timed || name?.querySelector('a[href*="/status/"]') || el.querySelector('time')?.closest('a') || el.querySelector('a[href*="/status/"]');
+          const name=Array.from(el.querySelectorAll('[data-testid="User-Name"]')).find(own);
+          const link=timed || name?.querySelector('a[href*="/status/"]') || xTimedLink(el) ||
+            Array.from(el.querySelectorAll('a[href*="/status/"]')).find(a=>own(a) && xHost.test(a.hostname) && !a.closest('[data-testid="tweetText"]'));
           id=link?.pathname.match(/\/status\/(\d+)/)?.[1];
           author=name?.querySelector('a[href^="/"]')?.pathname.split('/')[1] || name?.textContent.match(/@(\w+)/)?.[1]
             || link?.pathname.match(/^\/(\w+)\/status\//)?.[1];
@@ -425,7 +388,6 @@
           id=permalink[2];
           author=permalink[1]==='i'?'':permalink[1];
         }
-        const own=node=>node.closest('article')===article && !node.closest('[data-testid="quoteTweet"]');
         const body=Array.from(article.querySelectorAll(classic?'[data-testid="tweetText"]':'[data-testid="tweetText"],div[lang][dir="auto"]')).find(own);
         const domains=[...new Set(Array.from(article.querySelectorAll('a[href]')).filter(own)
           .map(link=>FeedSieveBlocks.linkDomain(link,'x')).filter(Boolean))];
@@ -434,8 +396,9 @@
           .map(a=>a.href);
         const extra=has(el,'[data-testid="tweetPhoto"],[data-testid="videoPlayer"],video,[data-testid="tweet-text-show-more-link"],[data-testid="card.wrapper"],[data-testid="quoteTweet"],[data-testid="cardPoll"]')
           || el.querySelectorAll('[data-testid="tweetText"],[data-testid="User-Name"]').length>2
-          || has(article,'article,a[href*="/photo/"],a[href*="/video/"]') || !!body?.querySelector('img');
+          || has(article,'article,[role="article"],a[href*="/photo/"],a[href*="/video/"]') || !!body?.querySelector('img');
         return {id,author,domains,token:xToken(article,id,author,body),text:body?.textContent.trim() || '',links,extra,
+          quote:extra?xQuote(article,id):undefined,
           protected: !!id && id === location.pathname.match(/\/status\/(\d+)/)?.[1],
           ad:!!disclosure || Array.from(article.querySelectorAll('[data-testid="promotedIndicator"],[data-testid="promotedTweet"]')).some(own) ||
             Array.from(article.querySelectorAll('span')).some(span=>

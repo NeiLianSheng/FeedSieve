@@ -40,5 +40,15 @@ body:has(#xPanel:not([hidden])) footer{margin-top:10px}
 .compact-language:focus-within{outline:3px solid #79c8b5}
 header.flex{gap:6px}
 #xSettings{gap:5px}
+#diagnostics{border-bottom:1px solid var(--line);padding:10px 3px;font-size:13px}
+#diagnostics summary{color:var(--green);font-weight:600;cursor:pointer}
+#diagnostics[open] summary{margin-bottom:6px}
+#diagnostics .tools{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:9px 0}
+#diagnostics #forgetLayout{grid-column:span 2}
+#diagnostics button{background:#e1f0e9;border-radius:8px;padding:6px 9px}
+#diagnostics #pickLayout{background:var(--green);color:white}
+#diagnostics label{display:flex;gap:6px;align-items:center}
+#diagnostics input{width:15px;height:15px;accent-color:var(--green);margin:0}
+#diagnostics button:disabled{opacity:.55;cursor:default}
 #xStats{flex:1}
 :lang(en) #xStats{font-size:11px}
