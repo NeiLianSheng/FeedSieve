@@ -632,17 +632,18 @@
     port.onDisconnect.addListener(()=>subscribers.delete(port));
     if(settings)publishStats();
   });
-  function hide(el,flag) {
+  function hide(el,flag,inline=false) {
     if (!el) return;
-    if (flag){
-      if(el.getAttribute(attr)!=='1')el.setAttribute(attr,'1');
+    if(key==='instagram')el.toggleAttribute('data-feedsieve-slot',flag && inline);
+    if(flag && el.getAttribute(attr)!=='1')el.setAttribute(attr,'1');
+    if (flag && !inline){
       // A site's inline !important can win over the extension stylesheet.
       if(((web && el.getRootNode()!==document) || (key==='instagram' && el.style.getPropertyPriority('display'))) && el.style.display!=='none'){
         forcedDisplay.set(el,[el.style.display,el.style.getPropertyPriority('display')]);
         el.style.setProperty('display','none','important');
       }
     }else{
-      el.removeAttribute(attr);
+      if(!flag)el.removeAttribute(attr);
       if(forcedDisplay.has(el)){
         if(el.style.display==='none')el.style.setProperty('display',...forcedDisplay.get(el));
         forcedDisplay.delete(el);
@@ -719,7 +720,13 @@
       return;
     }
     const v=row.view ||= makeView(row);
-    if (el.previousElementSibling!==v.host) el.before(v.host);
+    const inline=adapter.inlineNotice?.(el);
+    if(inline){
+      if(v.host.parentElement!==el){
+        v.host.setAttribute('data-feedsieve-notice','');
+        el.append(v.host);
+      }
+    }else if(el.previousElementSibling!==v.host)el.before(v.host);
     const folded=!!reason && !row.open;
     if(stream && !row.cosmetic && folded && !cards.has(v.host)){
       cards.set(v.host,row);
@@ -740,7 +747,7 @@
     if((key==='instagram'||key==='web'||result.media) && folded && !el.hasAttribute(attr)){
       for(const video of el.matches('video')?[el]:el.querySelectorAll('video'))if(!video.paused)video.pause();
     }
-    hide(el,folded);
+    hide(el,folded,inline);
     hide(item.meta,folded);
     v.label.textContent=[t(badge||reason),split?t('视角有分歧'):trail?t('{0} 级信任',trail.hops):note&&!badge?t('信任视角'):''].filter(Boolean).join(' · ');
     v.label.title=result.manual?v.label.textContent:'';

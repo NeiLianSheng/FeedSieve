@@ -6,13 +6,17 @@
 
 净读是一款运行在本机的 Chrome 扩展。它能折叠重复消息、标出值得留意的变化，并根据你看过的内容，推荐值得长期关注的 X 作者和 Substack 刊物。
 
-**[下载 FeedSieve v1.10.0 Chrome 安装包](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.10.0/FeedSieve-1.10.0-chrome.zip)** · [更新说明](https://github.com/NeiLianSheng/FeedSieve/releases/tag/v1.10.0) · [SHA-256 校验文件](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.10.0/FeedSieve-1.10.0-SHA256SUMS.txt)
+**[下载 FeedSieve v1.10.1 Chrome 安装包](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.10.1/FeedSieve-1.10.1-chrome.zip)** · [更新说明](https://github.com/NeiLianSheng/FeedSieve/releases/tag/v1.10.1) · [SHA-256 校验文件](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.10.1/FeedSieve-1.10.1-SHA256SUMS.txt)
 
 **这条消息比上一条多说了什么？** 比如，你先看到一条新电脑续航提高 30% 的中文消息，又刷到它的英文转述。第三条把数字改成了 40%。净读可以折叠第二条，保留第三条并标出数字变化，方便你核对原文。
 
 <p align="center"><img src="docs/images/semantic-feed.png" width="550" alt="模拟 X 信息流中，重复译文已折叠，续航数字有变化的帖子仍然保留。"></p>
 
-## v1.10.0 更新
+## v1.10.1 更新
+
+修复 Instagram 首页向下滚动后出现大片空白、无法继续加载帖子的问题。折叠提示现在放在原帖内部，列表能继续测量每条帖子的高度。更新后请刷新已打开的 Instagram 页面。
+
+### v1.10.0 更新
 
 本页下载的是 GitHub 版。单独打包的 Chrome 商店版不包含 V2EX 自动签到，保留阅读增强、标签和本地备注。商店版首次安装默认关闭 AdGuard 下载，可在「设置 → 适用网站」开启。[隐私政策和数据管理](docs/PRIVACY.md)
 
@@ -172,7 +176,7 @@
 
 ## 一分钟上手
 
-1. 将 `FeedSieve-1.10.0-chrome.zip` 完整解压到准备长期保留的文件夹，也可以直接使用源码目录。
+1. 将 `FeedSieve-1.10.1-chrome.zip` 完整解压到准备长期保留的文件夹，也可以直接使用源码目录。
 2. 用桌面版 Chrome 打开 `chrome://extensions/`，开启「开发者模式」。
 3. 点击「加载已解压的扩展程序」，选中直接包含 `manifest.json` 的 [`extension/`](extension/) 文件夹。请保留该目录。
 4. 刷新已经打开的页面。点击插件图标，进入「全部规则 → 内容增量 → 跨语言」，试试中英文转述示例。

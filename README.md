@@ -6,13 +6,17 @@
 
 FeedSieve is a Chrome extension that groups repeated posts, flags meaningful changes, and helps you decide whom to follow on X and Substack. It runs locally, including the multilingual model.
 
-**[Download FeedSieve v1.10.0 for Chrome](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.10.0/FeedSieve-1.10.0-chrome.zip)** · [Release notes](https://github.com/NeiLianSheng/FeedSieve/releases/tag/v1.10.0) · [SHA-256 checksums](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.10.0/FeedSieve-1.10.0-SHA256SUMS.txt)
+**[Download FeedSieve v1.10.1 for Chrome](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.10.1/FeedSieve-1.10.1-chrome.zip)** · [Release notes](https://github.com/NeiLianSheng/FeedSieve/releases/tag/v1.10.1) · [SHA-256 checksums](https://github.com/NeiLianSheng/FeedSieve/releases/download/v1.10.1/FeedSieve-1.10.1-SHA256SUMS.txt)
 
 **What changed since I last read this?** Imagine a laptop launch appears in your feed in two languages. Both posts claim 30% longer battery life. A third reports 40%. FeedSieve can fold the translation and leave the changed number visible for review.
 
 <p align="center"><img src="docs/images/semantic-feed.png" width="550" alt="Simulated X feed. Repeated translations are folded and a changed battery-life figure remains visible."></p>
 
-## What’s new in v1.10.0
+## What’s new in v1.10.1
+
+Fixed a blank gap that could stop new posts from appearing as you scrolled through the Instagram home feed. Fold notices now stay inside their original posts so Instagram can measure each row. Refresh open Instagram tabs after updating.
+
+### Changes in v1.10.0
 
 The downloads on this page are GitHub builds. The separate Chrome Web Store build omits V2EX auto check-in and starts with AdGuard downloads off. It retains V2EX reading tools, tags and local notes. Enable rule downloads under **Settings → Sites**. [Privacy and data controls](docs/PRIVACY.md)
 
@@ -172,7 +176,7 @@ Your choice stays in this browser. Feed labels and explanations update in open t
 
 ## Try it in a minute
 
-1. Extract `FeedSieve-1.10.0-chrome.zip` to a permanent folder, or use the source directory.
+1. Extract `FeedSieve-1.10.1-chrome.zip` to a permanent folder, or use the source directory.
 2. Open `chrome://extensions/` in desktop Chrome and enable **Developer mode**.
 3. Click **Load unpacked** and select [`extension/`](extension/), the folder containing `manifest.json`. Keep it in place.
 4. Refresh open tabs. In the extension popup, go to **All rules** → **What’s new** → **Cross-language** to [compare two sample posts](docs/images/compare-en.png).

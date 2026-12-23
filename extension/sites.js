@@ -329,6 +329,13 @@
     instagram:{
       selector:'article,[role="article"],video,img,[role="feed"],a[href*="/ads/ig_redirect"],'+igGrid,
       cards:igCards,read:igRead,target:igTarget,
+      // The home feed uses vertical padding for posts outside the mounted window.
+      // Its direct children must stay in order and keep a measurable height.
+      inlineNotice(el){
+        if(!igHome() || !el.matches(igArticle) || el.closest('[role="dialog"]'))return false;
+        const style=el.parentElement?.style;
+        return !!(style?.paddingTop || style?.paddingBottom);
+      },
       labels(list){igSponsored=new Set(list.map(s=>FeedSieve.norm(s).replace(/\s/g,'')));}
     },
     substack:{

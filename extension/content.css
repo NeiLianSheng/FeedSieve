@@ -1,4 +1,7 @@
-[data-feedsieve-folded="1"] { display:none !important; }
+[data-feedsieve-folded="1"]:not([data-feedsieve-slot]),
+[data-feedsieve-folded="1"][data-feedsieve-slot] > :not([data-feedsieve-notice]) {
+  display:none !important;
+}
 
 /* V2EX topic tools inherit the site's foreground, including manual dark mode. */
 #Main [data-fs-v2="hot"], #Main [data-fs-v2="quote"], #Main [data-fs-v2="toggle"] {

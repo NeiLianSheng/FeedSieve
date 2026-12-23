@@ -113,5 +113,37 @@ let ctx;
     await check(site,2,2);
     console.log('PASS structural fallback, ambiguous text and peer removal',site);
   }
+  // Instagram measures mounted articles by index, with padding for unmounted posts.
+  layouts['www.instagram.com']='<main><div id="window" style="display:flex;flex-direction:column;padding-top:0;padding-bottom:14800px">'+
+    '<article><h1>Normal post</h1></article>'+
+    '<article id="paid"><header><span>Sponsored</span></header><video></video></article>'+
+    '<article><h1>Sponsored research results</h1></article></div></main>';
+  await go('www.instagram.com/');
+  await check('instagram',3,1);
+  const slots=()=>p.locator('#window').evaluate(list=>Array.from(list.children,
+    el=>[el.tagName,el.getBoundingClientRect().height>0]));
+  const expected=Array.from({length:3},()=>['ARTICLE',true]);
+  assert.deepEqual(await slots(),expected);
+  assert.equal(await p.locator('#paid video').isVisible(),false);
+  assert.equal(await p.locator('article:last-child h1').isVisible(),true);
+  // Tab through the closed shadow root to open the original, then fold it again.
+  await p.locator('#paid').evaluate(el=>{el.tabIndex=-1;el.focus()});
+  await p.keyboard.press('Tab');
+  await p.keyboard.press('Enter');
+  await p.locator('#paid video').waitFor({state:'visible',timeout:3000});
+  await p.keyboard.press('Enter');
+  await p.locator('#paid video').waitFor({state:'hidden',timeout:3000});
+  assert.deepEqual(await slots(),expected);
+  await p.locator('#window').evaluate(list=>{
+    list.style.paddingTop='600px';
+    list.firstElementChild.remove();
+    list.insertAdjacentHTML('beforeend','<article><h1>Newly loaded post</h1></article>');
+    list.firstElementChild.innerHTML='<h1>Recycled slot</h1>';
+  });
+  await p.waitForSelector('[data-feedsieve-folded]',{state:'detached',timeout:3000});
+  assert.deepEqual(await slots(),expected);
+  assert.equal(await p.locator('#paid').evaluate(el=>el.childElementCount),1);
+  await check('instagram',3,0);
+  console.log('PASS Instagram virtual feed measurement, expand, refold and slot reuse');
   console.log('PASS current layouts, virtual card reuse, counts, note attribution and video controls');
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>await ctx?.close());
